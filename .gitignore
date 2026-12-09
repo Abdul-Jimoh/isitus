@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.env
+.env.*
+.DS_Store
+*.log
+.claude/
+
+# planning stays private
+*.md
+!README.md
+!AGENTS.md
+!**/skill.md
