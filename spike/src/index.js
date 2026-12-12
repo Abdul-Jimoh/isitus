@@ -45,7 +45,7 @@ async function ingest(connectionId) {
     lastUpdatedAt: incident.updated_at,
     permissions: EVERYONE,
     'atlassian:document': {
-      type: { category: 'WEB_PAGE', mimeType: 'text/plain' },
+      type: { category: 'web-page', mimeType: 'text/plain' },
       content: { mimeType: 'text/plain', text: updates },
       labels: ['vendor-incident', 'github', `impact-${incident.impact}`],
     },
@@ -90,7 +90,7 @@ export async function indexStatus() {
 }
 
 export async function graphRead() {
-  const res = await api.asUser().requestTeamworkGraph('query { __typename }');
+  const res = await api.asUser().requestTeamworkGraph('query isitus_probe { __typename }', {}, 'isitus_probe');
   const text = await res.text();
   console.log('graphRead', res.status, text);
   return `status ${res.status}: ${text.slice(0, 1500)}`;
