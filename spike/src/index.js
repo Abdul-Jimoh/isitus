@@ -19,7 +19,7 @@ async function ingest(connectionId) {
   const now = new Date().toISOString();
 
   const service = {
-    schemaVersion: '1.0',
+    schemaVersion: '2.0',
     id: `githubstatus:component:${actions.id}`,
     updateSequenceNumber: Date.now(),
     displayName: 'GitHub › Actions',
