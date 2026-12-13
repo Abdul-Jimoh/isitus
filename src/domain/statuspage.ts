@@ -1,0 +1,167 @@
+import type {
+  ComponentStatus,
+  Indicator,
+  IncidentUpdate,
+  VendorComponent,
+  VendorIncident,
+  VendorSummary,
+} from './types';
+
+export class StatusPageFormatError extends Error {}
+
+const COMPONENT_STATUSES: readonly ComponentStatus[] = [
+  'operational',
+  'degraded_performance',
+  'partial_outage',
+  'major_outage',
+  'under_maintenance',
+];
+const INDICATORS: readonly Indicator[] = ['none', 'minor', 'major', 'critical', 'maintenance'];
+
+type Json = Record<string, unknown>;
+
+const isObj = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+function str(o: Json, key: string, where: string): string {
+  const v = o[key];
+  if (typeof v !== 'string') throw new StatusPageFormatError(`${where}.${key} is not a string`);
+  return v;
+}
+
+const optStr = (o: Json, key: string): string | null => (typeof o[key] === 'string' ? (o[key] as string) : null);
+
+function arr(o: Json, key: string, where: string): unknown[] {
+  const v = o[key];
+  if (!Array.isArray(v)) throw new StatusPageFormatError(`${where}.${key} is not an array`);
+  return v;
+}
+
+export const toComponentStatus = (s: unknown): ComponentStatus =>
+  COMPONENT_STATUSES.includes(s as ComponentStatus) ? (s as ComponentStatus) : 'unknown';
+
+export const toIndicator = (s: unknown): Indicator =>
+  INDICATORS.includes(s as Indicator) ? (s as Indicator) : 'unknown';
+
+export function parseComponent(raw: unknown, i: number): VendorComponent {
+  const where = `components[${i}]`;
+  if (!isObj(raw)) throw new StatusPageFormatError(`${where} is not an object`);
+  return {
+    id: str(raw, 'id', where),
+    name: str(raw, 'name', where),
+    status: toComponentStatus(raw.status),
+    groupId: optStr(raw, 'group_id'),
+    isGroup: raw.group === true,
+    position: typeof raw.position === 'number' ? raw.position : i,
+  };
+}
+
+function parseUpdate(raw: unknown): IncidentUpdate | null {
+  if (!isObj(raw) || typeof raw.created_at !== 'string') return null;
+  return {
+    status: typeof raw.status === 'string' ? raw.status : '',
+    body: typeof raw.body === 'string' ? raw.body : '',
+    createdAt: raw.created_at,
+  };
+}
+
+// Statuspage lists affected components on the incident and on each update
+// (affected_components[].code); either can be missing, so take the union.
+function affectedComponentIds(components: unknown[], updates: unknown[]): string[] {
+  const ids = new Set<string>();
+  for (const c of components) if (isObj(c) && typeof c.id === 'string') ids.add(c.id);
+  for (const u of updates) {
+    if (!isObj(u) || !Array.isArray(u.affected_components)) continue;
+    for (const a of u.affected_components) if (isObj(a) && typeof a.code === 'string') ids.add(a.code);
+  }
+  return [...ids];
+}
+
+export function parseIncident(raw: unknown, i: number): VendorIncident {
+  const where = `incidents[${i}]`;
+  if (!isObj(raw)) throw new StatusPageFormatError(`${where} is not an object`);
+  const createdAt = str(raw, 'created_at', where);
+  const components = Array.isArray(raw.components) ? raw.components : [];
+  const updates = Array.isArray(raw.incident_updates) ? raw.incident_updates : [];
+  return {
+    id: str(raw, 'id', where),
+    name: str(raw, 'name', where),
+    status: str(raw, 'status', where),
+    impact: toIndicator(raw.impact),
+    createdAt,
+    // started_at is when the vendor says impact began; it can predate the post.
+    startedAt: optStr(raw, 'started_at') ?? createdAt,
+    updatedAt: optStr(raw, 'updated_at') ?? createdAt,
+    resolvedAt: optStr(raw, 'resolved_at'),
+    url: optStr(raw, 'shortlink') ?? '',
+    componentIds: affectedComponentIds(components, updates),
+    updates: updates.map(parseUpdate).filter((u): u is IncidentUpdate => u !== null),
+  };
+}
+
+export function parseSummary(raw: unknown): VendorSummary {
+  if (!isObj(raw)) throw new StatusPageFormatError('summary is not an object');
+  const page = raw.page;
+  if (!isObj(page)) throw new StatusPageFormatError('summary.page is missing');
+  const status = isObj(raw.status) ? raw.status : {};
+  return {
+    pageId: str(page, 'id', 'page'),
+    name: str(page, 'name', 'page'),
+    url: optStr(page, 'url') ?? '',
+    indicator: toIndicator(status.indicator),
+    description: typeof status.description === 'string' ? status.description : '',
+    components: arr(raw, 'components', 'summary').map(parseComponent),
+    activeIncidents: (Array.isArray(raw.incidents) ? raw.incidents : []).map(parseIncident),
+  };
+}
+
+/**
+ * Statuspage gives each incident a shortlink; compatible pages (OpenAI) do not,
+ * so fall back to the page's own incident URL.
+ */
+export function parseIncidents(raw: unknown, statusPageUrl: string): VendorIncident[] {
+  if (!isObj(raw)) throw new StatusPageFormatError('incidents response is not an object');
+  const base = statusPageUrl.replace(/\/+$/, '');
+  return arr(raw, 'incidents', 'incidents')
+    .map(parseIncident)
+    .map((i) => (i.url ? i : { ...i, url: `${base}/incidents/${i.id}` }));
+}
+
+export interface ComponentGroup {
+  group: VendorComponent | null;
+  components: VendorComponent[];
+}
+
+/**
+ * Orders components the way the vendor's status page shows them: top-level
+ * entries by position, each group followed by its children. Ungrouped leaves
+ * form groups of their own with group = null.
+ */
+export function groupComponents(components: readonly VendorComponent[]): ComponentGroup[] {
+  const byPos = [...components].sort((a, b) => a.position - b.position);
+  const children = new Map<string, VendorComponent[]>();
+  for (const c of byPos) {
+    if (c.groupId) children.set(c.groupId, [...(children.get(c.groupId) ?? []), c]);
+  }
+  const groupIds = new Set(byPos.filter((c) => c.isGroup).map((c) => c.id));
+  const out: ComponentGroup[] = [];
+  for (const c of byPos) {
+    if (c.isGroup) out.push({ group: c, components: children.get(c.id) ?? [] });
+    else if (!c.groupId || !groupIds.has(c.groupId)) out.push({ group: null, components: [c] });
+  }
+  return out;
+}
+
+/** Leaf components only: groups are containers, never mapping targets. */
+export const leafComponents = (components: readonly VendorComponent[]): VendorComponent[] =>
+  components.filter((c) => !c.isGroup);
+
+const SEVERITY: Record<ComponentStatus, number> = {
+  operational: 0,
+  under_maintenance: 1,
+  unknown: 1,
+  degraded_performance: 2,
+  partial_outage: 3,
+  major_outage: 4,
+};
+
+export const statusSeverity = (s: ComponentStatus): number => SEVERITY[s];

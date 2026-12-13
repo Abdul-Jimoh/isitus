@@ -1,0 +1,5 @@
+# Fixtures
+Real responses from public status APIs, captured 2026-12-13:
+- github-*: https://kctbh9vrtdwd.statuspage.io/api/v2/{summary,incidents}.json
+- twilio-summary: https://gpkpyklzq55q.statuspage.io/api/v2/summary.json
+- openai-*: https://status.openai.com/api/v2/{summary,incidents}.json
