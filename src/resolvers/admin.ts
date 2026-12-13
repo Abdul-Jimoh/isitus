@@ -1,0 +1,290 @@
+import Resolver from '@forge/resolver';
+import { fetch } from '@forge/api';
+import { CATALOGUE, CATALOGUE_VERIFIED_ON } from '../catalogue/vendors';
+import { applyMapping, mappedCount, withoutService, type MappingMode } from '../domain/mapping';
+import { resolveInput, sourceKey } from '../domain/source';
+import { leafComponents } from '../domain/statuspage';
+import type { Service, Vendor, VendorSummary } from '../domain/types';
+import { discoverJsmServices } from '../jira/services';
+import { fetchSummary, StatusPageFetchError, type FetchLike } from '../statuspage/client';
+import { repo } from '../storage/repo';
+
+const forgeFetch: FetchLike = (url) => fetch(url);
+const SUMMARY_TTL_MS = 60_000;
+
+class BadRequest extends Error {}
+
+const reqString = (p: Record<string, unknown>, key: string, max = 500): string => {
+  const v = p[key];
+  if (typeof v !== 'string' || !v.trim() || v.length > max) throw new BadRequest(`${key} is required`);
+  return v.trim();
+};
+const optString = (p: Record<string, unknown>, key: string, max = 200): string | null => {
+  const v = p[key];
+  if (v === undefined || v === null || v === '') return null;
+  if (typeof v !== 'string' || v.length > max) throw new BadRequest(`${key} must be text`);
+  return v.trim() || null;
+};
+const stringArray = (p: Record<string, unknown>, key: string, max = 1000): string[] => {
+  const v = p[key];
+  if (!Array.isArray(v) || v.length > max || !v.every((x) => typeof x === 'string')) {
+    throw new BadRequest(`${key} must be a list`);
+  }
+  return v as string[];
+};
+
+type Ok<T> = { ok: true } & T;
+type Err = { ok: false; error: string };
+
+const fail = (e: unknown): Err => {
+  if (e instanceof BadRequest || e instanceof StatusPageFetchError) return { ok: false, error: e.message };
+  console.error('admin resolver error', e);
+  return { ok: false, error: 'Something went wrong. Check the app logs.' };
+};
+
+async function summaryFor(vendor: Vendor, maxAgeMs = SUMMARY_TTL_MS): Promise<{ summary: VendorSummary; fetchedAt: string }> {
+  const cached = await repo.getSummary(vendor.id);
+  if (cached && Date.now() - Date.parse(cached.fetchedAt) < maxAgeMs) return cached;
+  const summary = await fetchSummary(forgeFetch, vendor.source);
+  const fresh = { summary, fetchedAt: new Date().toISOString() };
+  await repo.saveSummary(vendor.id, fresh);
+  return fresh;
+}
+
+const resolver = new Resolver();
+
+resolver.define('getOverview', async () => {
+  try {
+    const vendors = await repo.listVendors();
+    const rows = await Promise.all(
+      vendors.map(async (v) => {
+        const mapping = await repo.getMapping(v.id);
+        try {
+          const { summary, fetchedAt } = await summaryFor(v);
+          const leaves = leafComponents(summary.components);
+          return {
+            vendor: v,
+            fetchedAt,
+            indicator: summary.indicator,
+            description: summary.description,
+            activeIncidents: summary.activeIncidents.map((i) => ({ id: i.id, name: i.name, impact: i.impact, url: i.url })),
+            componentCount: leaves.length,
+            mappedCount: mappedCount(mapping, leaves),
+            error: null as string | null,
+          };
+        } catch (e) {
+          return {
+            vendor: v,
+            fetchedAt: null,
+            indicator: 'unknown' as const,
+            description: '',
+            activeIncidents: [],
+            componentCount: 0,
+            mappedCount: Object.keys(mapping).length,
+            error: e instanceof StatusPageFetchError ? e.message : 'Status could not be read',
+          };
+        }
+      }),
+    );
+    rows.sort((a, b) => a.vendor.name.localeCompare(b.vendor.name));
+    const services = await repo.listServices();
+    return { ok: true, vendors: rows, serviceCount: services.length };
+  } catch (e) {
+    return fail(e);
+  }
+});
+
+resolver.define('getCatalogue', async () => {
+  const added = new Set((await repo.listVendors()).map((v) => v.id));
+  return {
+    ok: true,
+    verifiedOn: CATALOGUE_VERIFIED_ON,
+    vendors: CATALOGUE.map((v) => ({ ...v, added: added.has(sourceKey(v.source)) })),
+  };
+});
+
+async function resolveAndFetch(input: string) {
+  const r = resolveInput(input, CATALOGUE);
+  if (!r.ok) {
+    if (r.reason === 'domain-not-allowed') {
+      throw new BadRequest(
+        `${r.domain} is not on the app's allowed list. If it is an Atlassian Statuspage page, paste its page ID instead: open https://${r.domain}/api/v2/summary.json and copy "page" → "id".`,
+      );
+    }
+    throw new BadRequest('Paste a status page URL or a Statuspage page ID.');
+  }
+  const summary = await fetchSummary(forgeFetch, r.source);
+  return { resolved: r, summary };
+}
+
+resolver.define('previewVendor', async ({ payload }) => {
+  try {
+    const { resolved, summary } = await resolveAndFetch(reqString(payload, 'input'));
+    const id = sourceKey(resolved.source);
+    return {
+      ok: true,
+      preview: {
+        name: resolved.catalogue?.name ?? summary.name,
+        indicator: summary.indicator,
+        description: summary.description,
+        componentCount: leafComponents(summary.components).length,
+        alreadyAdded: Boolean(await repo.getVendor(id)),
+      },
+    };
+  } catch (e) {
+    return fail(e);
+  }
+});
+
+resolver.define('addVendor', async ({ payload }) => {
+  try {
+    const { resolved, summary } = await resolveAndFetch(reqString(payload, 'input'));
+    const id = sourceKey(resolved.source);
+    const existing = await repo.getVendor(id);
+    if (existing) return { ok: true, vendorId: id, existed: true };
+    const vendor: Vendor = {
+      id,
+      name: resolved.catalogue?.name ?? summary.name,
+      statusPageUrl: resolved.catalogue?.statusPageUrl ?? summary.url,
+      source: resolved.source,
+      catalogueId: resolved.catalogue?.id ?? null,
+      addedAt: new Date().toISOString(),
+    };
+    await repo.saveVendor(vendor);
+    await repo.saveSummary(id, { summary, fetchedAt: new Date().toISOString() });
+    return { ok: true, vendorId: id, existed: false };
+  } catch (e) {
+    return fail(e);
+  }
+});
+
+resolver.define('removeVendor', async ({ payload }) => {
+  try {
+    await repo.deleteVendor(reqString(payload, 'vendorId'));
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+});
+
+resolver.define('getVendor', async ({ payload }) => {
+  try {
+    const vendor = await repo.getVendor(reqString(payload, 'vendorId'));
+    if (!vendor) return { ok: false, error: 'This vendor is no longer in your list.' };
+    const [{ summary, fetchedAt }, mapping, services] = await Promise.all([
+      summaryFor(vendor, payload.refresh === true ? 0 : SUMMARY_TTL_MS),
+      repo.getMapping(vendor.id),
+      repo.listServices(),
+    ]);
+    return { ok: true, vendor, summary, fetchedAt, mapping, services };
+  } catch (e) {
+    return fail(e);
+  }
+});
+
+resolver.define('setMapping', async ({ payload }) => {
+  try {
+    const vendorId = reqString(payload, 'vendorId');
+    const mode = reqString(payload, 'mode') as MappingMode;
+    if (!['replace', 'add', 'clear'].includes(mode)) throw new BadRequest('mode is invalid');
+    const vendor = await repo.getVendor(vendorId);
+    if (!vendor) throw new BadRequest('This vendor is no longer in your list.');
+    const [{ summary }, current, services] = await Promise.all([
+      summaryFor(vendor, 24 * 60 * 60_000),
+      repo.getMapping(vendorId),
+      repo.listServices(),
+    ]);
+    const next = applyMapping(
+      current,
+      stringArray(payload, 'componentIds'),
+      stringArray(payload, 'serviceIds', 100),
+      mode,
+      new Set(leafComponents(summary.components).map((c) => c.id)),
+      new Set(services.map((s) => s.id)),
+    );
+    await repo.saveMapping(vendorId, next);
+    return { ok: true, mapping: next };
+  } catch (e) {
+    return fail(e);
+  }
+});
+
+resolver.define('listServices', async () => {
+  try {
+    return { ok: true, services: (await repo.listServices()).sort((a, b) => a.name.localeCompare(b.name)) };
+  } catch (e) {
+    return fail(e);
+  }
+});
+
+const newId = () => `svc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+
+resolver.define('addService', async ({ payload }) => {
+  try {
+    const name = reqString(payload, 'name', 120);
+    const existing = await repo.listServices();
+    if (existing.some((s) => s.name.toLowerCase() === name.toLowerCase())) {
+      throw new BadRequest(`A service called "${name}" already exists.`);
+    }
+    const service: Service = { id: newId(), name, ownerTeam: optString(payload, 'ownerTeam'), jsmServiceId: null };
+    await repo.saveService(service);
+    return { ok: true, service };
+  } catch (e) {
+    return fail(e);
+  }
+});
+
+resolver.define('updateService', async ({ payload }) => {
+  try {
+    const id = reqString(payload, 'id');
+    const service = (await repo.listServices()).find((s) => s.id === id);
+    if (!service) throw new BadRequest('Service not found.');
+    const updated: Service = { ...service, ownerTeam: optString(payload, 'ownerTeam') };
+    await repo.saveService(updated);
+    return { ok: true, service: updated };
+  } catch (e) {
+    return fail(e);
+  }
+});
+
+resolver.define('removeService', async ({ payload }) => {
+  try {
+    const id = reqString(payload, 'id');
+    await repo.deleteService(id);
+    for (const v of await repo.listVendors()) {
+      const m = await repo.getMapping(v.id);
+      if (Object.values(m).some((sids) => sids.includes(id))) await repo.saveMapping(v.id, withoutService(m, id));
+    }
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+});
+
+resolver.define('discoverJsmServices', async () => {
+  try {
+    const { fieldId, services } = await discoverJsmServices();
+    const known = new Set((await repo.listServices()).map((s) => s.jsmServiceId).filter(Boolean));
+    return { ok: true, fieldId, services: services.map((s) => ({ ...s, imported: known.has(s.id) })) };
+  } catch (e) {
+    return fail(e);
+  }
+});
+
+resolver.define('importJsmServices', async ({ payload }) => {
+  try {
+    const wanted = new Set(stringArray(payload, 'ids', 500));
+    const { services } = await discoverJsmServices();
+    const existing = await repo.listServices();
+    const known = new Set(existing.map((s) => s.jsmServiceId));
+    const toAdd = services.filter((s) => wanted.has(s.id) && !known.has(s.id));
+    await Promise.all(
+      toAdd.map((s) => repo.saveService({ id: `jsm-${s.id}`, name: s.name, ownerTeam: null, jsmServiceId: s.id })),
+    );
+    return { ok: true, imported: toAdd.length };
+  } catch (e) {
+    return fail(e);
+  }
+});
+
+export const handler = resolver.getDefinitions();

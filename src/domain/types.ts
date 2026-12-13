@@ -72,6 +72,8 @@ export interface Service {
   id: string;
   name: string;
   ownerTeam: string | null;
+  /** Set when the service was imported from Jira Service Management's service registry. */
+  jsmServiceId: string | null;
 }
 
 /** componentId -> ids of the team's services that depend on it */
