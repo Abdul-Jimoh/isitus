@@ -140,7 +140,7 @@ export function groupComponents(components: readonly VendorComponent[]): Compone
   const byPos = [...components].sort((a, b) => a.position - b.position);
   const children = new Map<string, VendorComponent[]>();
   for (const c of byPos) {
-    if (c.groupId) children.set(c.groupId, [...(children.get(c.groupId) ?? []), c]);
+    if (c.groupId && !c.isGroup) children.set(c.groupId, [...(children.get(c.groupId) ?? []), c]);
   }
   const groupIds = new Set(byPos.filter((c) => c.isGroup).map((c) => c.id));
   const out: ComponentGroup[] = [];
