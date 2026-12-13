@@ -1,0 +1,38 @@
+modules:
+  jira:adminPage:
+    - key: isitus-admin
+      resource: admin-ui
+      resolver:
+        function: admin-resolver
+      render: native
+      title: Is It Us?
+  function:
+    - key: admin-resolver
+      handler: index.adminHandler
+resources:
+  - key: admin-ui
+    path: src/frontend/admin.tsx
+permissions:
+  scopes:
+    - storage:app
+    - read:jira-work
+  external:
+    fetch:
+      backend:
+        - address: "*.statuspage.io"
+        - address: linearstatus.com
+        - address: resend-status.com
+        - address: status.clerk.com
+        - address: status.flyio.net
+        - address: status.hashicorp.com
+        - address: status.openai.com
+        - address: status.plaid.com
+        - address: status.supabase.com
+        - address: status.zapier.com
+        - address: www.dockerstatus.com
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/32ed8720-768f-49cd-82c7-2d5833cac61c
