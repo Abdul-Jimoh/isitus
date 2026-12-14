@@ -19,7 +19,11 @@ export function applyMapping(
   for (const id of new Set(componentIds)) {
     if (!validComponentIds.has(id)) continue;
     const merged =
-      mode === 'clear' ? [] : mode === 'add' ? [...new Set([...(next[id] ?? []), ...services])] : services;
+      mode === 'clear'
+        ? []
+        : mode === 'add'
+          ? [...new Set([...(next[id] ?? []).filter((s) => validServiceIds.has(s)), ...services])]
+          : services;
     if (merged.length) next[id] = merged.sort();
     else delete next[id];
   }

@@ -56,3 +56,16 @@ describe('withoutService', () => {
     expect(withoutService({ a: ['s1', 's2'], b: ['s1'] }, 's1')).toEqual({ a: ['s2'] });
   });
 });
+
+describe('applyMapping with stale stored ids', () => {
+  it('never keeps a service id that no longer exists, whatever was stored before', () => {
+    const anyIds = fc.array(fc.constantFrom('s1', 's2', 's3', 'gone1', 'gone2'), { maxLength: 5 });
+    const stored = fc.dictionary(fc.constantFrom('a', 'b', 'c'), anyIds);
+    fc.assert(
+      fc.property(stored, fc.subarray(['a', 'b', 'c']), anyIds, fc.constantFrom('replace', 'add', 'clear'), (cur, cids, sids, mode) => {
+        const next = applyMapping(cur as ComponentMapping, cids, sids, mode as 'replace' | 'add' | 'clear', comps, svcs);
+        for (const id of cids) for (const s of next[id] ?? []) expect(svcs.has(s)).toBe(true);
+      }),
+    );
+  });
+});
