@@ -54,7 +54,7 @@ export function VendorsTable({
     cells: [
       { key: 'vendor', content: 'Vendor', isSortable: true },
       { key: 'status', content: 'Status', isSortable: true },
-      { key: 'incident', content: 'Active incident' },
+      { key: 'incident', content: 'Active incidents and notices' },
       { key: 'mapped', content: 'Components mapped', isSortable: true },
       { key: 'checked', content: 'Checked' },
       { key: 'actions', content: '' },
@@ -72,9 +72,7 @@ export function VendorsTable({
             key: r.vendor.name,
             content: (
               <Stack space="space.025">
-                <Button appearance="subtle" spacing="none" onClick={() => onOpen(r.vendor.id)}>
-                  {r.vendor.name}
-                </Button>
+                <Text weight="bold">{r.vendor.name}</Text>
                 <Link href={r.vendor.statusPageUrl} openNewTab>
                   {r.vendor.statusPageUrl.replace(/^https?:\/\//, '')}
                 </Link>
@@ -99,9 +97,12 @@ export function VendorsTable({
             content: r.activeIncidents.length ? (
               <Stack space="space.025">
                 {r.activeIncidents.slice(0, 2).map((i) => (
-                  <Link key={i.id} href={i.url} openNewTab>
-                    {i.name}
-                  </Link>
+                  <Inline key={i.id} space="space.075" alignBlock="center">
+                    {i.impact === 'none' ? <Lozenge>Notice</Lozenge> : null}
+                    <Link href={i.url} openNewTab>
+                      {i.name}
+                    </Link>
+                  </Inline>
                 ))}
                 {r.activeIncidents.length > 2 ? (
                   <Text size="small" color="color.text.subtle">{`and ${r.activeIncidents.length - 2} more`}</Text>

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import ForgeReconciler, { Button, Heading, Inline, Stack, Tab, TabList, TabPanel, Tabs, Text, Box } from '@forge/react';
+import ForgeReconciler, { Button, Inline, Stack, Tab, TabList, TabPanel, Tabs, Text, Box } from '@forge/react';
 import { api, type OverviewRow } from './api';
 import { timeAgo } from './format';
 import { ErrorNote, Loading, StatTile } from './ui';
@@ -45,7 +45,7 @@ function App() {
   }
 
   const vendors = rows ?? [];
-  const withIncident = vendors.filter((r) => r.activeIncidents.length > 0).length;
+  const withIncident = vendors.filter((r) => r.activeIncidents.some((i) => i.impact !== 'none')).length;
   const totalComponents = vendors.reduce((n, r) => n + r.componentCount, 0);
   const totalMapped = vendors.reduce((n, r) => n + r.mappedCount, 0);
   const lastChecked = vendors.map((r) => r.fetchedAt).filter((t): t is string => Boolean(t)).sort().pop() ?? null;
@@ -53,12 +53,9 @@ function App() {
   return (
     <Stack space="space.300">
       <Inline spread="space-between" alignBlock="center" shouldWrap>
-        <Stack space="space.050">
-          <Heading size="large">Is It Us?</Heading>
-          <Text color="color.text.subtle">
-            The vendors your services depend on, checked against their own status pages.
-          </Text>
-        </Stack>
+        <Text color="color.text.subtle">
+          The vendors your services depend on, checked against their own status pages.
+        </Text>
         <Button appearance="primary" onClick={() => setAdding(true)}>
           Add vendor
         </Button>

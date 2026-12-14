@@ -222,7 +222,14 @@ export function VendorDetailPage({
       </Inline>
 
       {data.summary.activeIncidents.length ? (
-        <SectionMessage appearance="warning" title={`${data.vendor.name} is reporting ${data.summary.activeIncidents.length === 1 ? 'an incident' : `${data.summary.activeIncidents.length} incidents`}`}>
+        <SectionMessage
+          appearance={data.summary.activeIncidents.some((i) => i.impact !== 'none') ? 'warning' : 'information'}
+          title={
+            data.summary.activeIncidents.some((i) => i.impact !== 'none')
+              ? `${data.vendor.name} is reporting ${data.summary.activeIncidents.length === 1 ? 'an incident' : `${data.summary.activeIncidents.length} incidents`}`
+              : `${data.vendor.name} has posted a notice`
+          }
+        >
           <Stack space="space.050">
             {data.summary.activeIncidents.map((i) => (
               <Inline key={i.id} space="space.100" shouldWrap>
