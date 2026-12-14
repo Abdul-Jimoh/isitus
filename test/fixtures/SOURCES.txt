@@ -3,3 +3,9 @@ Real responses from public status APIs, captured 2026-12-13:
 - github-*: https://kctbh9vrtdwd.statuspage.io/api/v2/{summary,incidents}.json
 - twilio-summary: https://gpkpyklzq55q.statuspage.io/api/v2/summary.json
 - openai-*: https://status.openai.com/api/v2/{summary,incidents}.json
+Captured 2026-12-14 for the replay test (each is the vendor's published last 50 incidents):
+- twilio-incidents: https://status.twilio.com/api/v2/incidents.json
+- cloudflare-incidents: https://www.cloudflarestatus.com/api/v2/incidents.json
+- vercel-incidents: https://www.vercel-status.com/api/v2/incidents.json
+- sentry-incidents: https://status.sentry.io/api/v2/incidents.json
+- jira-software-incidents: https://jira-software.status.atlassian.com/api/v2/incidents.json
