@@ -1,5 +1,5 @@
 import Resolver from '@forge/resolver';
-import { fetch } from '@forge/api';
+import api, { fetch, route } from '@forge/api';
 import { CATALOGUE, CATALOGUE_VERIFIED_ON } from '../catalogue/vendors';
 import { applyMapping, mappedCount, withoutService, type MappingMode } from '../domain/mapping';
 import { resolveInput, sourceKey } from '../domain/source';
@@ -54,7 +54,28 @@ async function summaryFor(vendor: Vendor, maxAgeMs = SUMMARY_TTL_MS): Promise<{ 
 
 const resolver = new Resolver();
 
-resolver.define('getOverview', async () => {
+/** The admin page is only shown to Jira admins; the resolvers check again so a direct invoke cannot bypass it. */
+async function isJiraAdmin(): Promise<boolean> {
+  const res = await api.asUser().requestJira(route`/rest/api/3/mypermissions?permissions=ADMINISTER`, {
+    headers: { Accept: 'application/json' },
+  });
+  if (!res.ok) return false;
+  const body = (await res.json()) as { permissions?: { ADMINISTER?: { havePermission?: boolean } } };
+  return body.permissions?.ADMINISTER?.havePermission === true;
+}
+
+type Handler = Parameters<typeof resolver.define>[1];
+const define = (name: string, fn: Handler) =>
+  resolver.define(name, async (req) => {
+    try {
+      if (!(await isJiraAdmin())) return { ok: false, error: 'Only Jira admins can manage Is It Us?.' };
+    } catch (e) {
+      return fail(e);
+    }
+    return fn(req);
+  });
+
+define('getOverview', async () => {
   try {
     const vendors = await repo.listVendors();
     const rows = await Promise.all(
@@ -111,7 +132,7 @@ resolver.define('getOverview', async () => {
   }
 });
 
-resolver.define('syncNow', async () => {
+define('syncNow', async () => {
   try {
     await requestSync('manual');
     return { ok: true };
@@ -120,13 +141,17 @@ resolver.define('syncNow', async () => {
   }
 });
 
-resolver.define('getCatalogue', async () => {
-  const added = new Set((await repo.listVendors()).map((v) => v.id));
-  return {
-    ok: true,
-    verifiedOn: CATALOGUE_VERIFIED_ON,
-    vendors: CATALOGUE.map((v) => ({ ...v, added: added.has(sourceKey(v.source)) })),
-  };
+define('getCatalogue', async () => {
+  try {
+    const added = new Set((await repo.listVendors()).map((v) => v.id));
+    return {
+      ok: true,
+      verifiedOn: CATALOGUE_VERIFIED_ON,
+      vendors: CATALOGUE.map((v) => ({ ...v, added: added.has(sourceKey(v.source)) })),
+    };
+  } catch (e) {
+    return fail(e);
+  }
 });
 
 async function resolveAndFetch(input: string) {
@@ -143,7 +168,7 @@ async function resolveAndFetch(input: string) {
   return { resolved: r, summary };
 }
 
-resolver.define('previewVendor', async ({ payload }) => {
+define('previewVendor', async ({ payload }) => {
   try {
     const { resolved, summary } = await resolveAndFetch(reqString(payload, 'input'));
     const id = sourceKey(resolved.source);
@@ -162,7 +187,7 @@ resolver.define('previewVendor', async ({ payload }) => {
   }
 });
 
-resolver.define('addVendor', async ({ payload }) => {
+define('addVendor', async ({ payload }) => {
   try {
     const { resolved, summary } = await resolveAndFetch(reqString(payload, 'input'));
     const id = sourceKey(resolved.source);
@@ -185,7 +210,7 @@ resolver.define('addVendor', async ({ payload }) => {
   }
 });
 
-resolver.define('removeVendor', async ({ payload }) => {
+define('removeVendor', async ({ payload }) => {
   try {
     const vendorId = reqString(payload, 'vendorId');
     const connection = await repo.getConnection();
@@ -204,7 +229,7 @@ resolver.define('removeVendor', async ({ payload }) => {
   }
 });
 
-resolver.define('getVendor', async ({ payload }) => {
+define('getVendor', async ({ payload }) => {
   try {
     const vendor = await repo.getVendor(reqString(payload, 'vendorId'));
     if (!vendor) return { ok: false, error: 'This vendor is no longer in your list.' };
@@ -219,7 +244,7 @@ resolver.define('getVendor', async ({ payload }) => {
   }
 });
 
-resolver.define('setMapping', async ({ payload }) => {
+define('setMapping', async ({ payload }) => {
   try {
     const vendorId = reqString(payload, 'vendorId');
     const mode = reqString(payload, 'mode') as MappingMode;
@@ -246,7 +271,7 @@ resolver.define('setMapping', async ({ payload }) => {
   }
 });
 
-resolver.define('listServices', async () => {
+define('listServices', async () => {
   try {
     return { ok: true, services: (await repo.listServices()).sort((a, b) => a.name.localeCompare(b.name)) };
   } catch (e) {
@@ -256,7 +281,7 @@ resolver.define('listServices', async () => {
 
 const newId = () => `svc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
-resolver.define('addService', async ({ payload }) => {
+define('addService', async ({ payload }) => {
   try {
     const name = reqString(payload, 'name', 120);
     const existing = await repo.listServices();
@@ -271,7 +296,7 @@ resolver.define('addService', async ({ payload }) => {
   }
 });
 
-resolver.define('updateService', async ({ payload }) => {
+define('updateService', async ({ payload }) => {
   try {
     const id = reqString(payload, 'id');
     const service = (await repo.listServices()).find((s) => s.id === id);
@@ -284,21 +309,22 @@ resolver.define('updateService', async ({ payload }) => {
   }
 });
 
-resolver.define('removeService', async ({ payload }) => {
+define('removeService', async ({ payload }) => {
   try {
     const id = reqString(payload, 'id');
-    await repo.deleteService(id);
+    // Strip mappings first: if this fails part-way, the service still exists and a retry finishes the job.
     for (const v of await repo.listVendors()) {
       const m = await repo.getMapping(v.id);
       if (Object.values(m).some((sids) => sids.includes(id))) await repo.saveMapping(v.id, withoutService(m, id));
     }
+    await repo.deleteService(id);
     return { ok: true };
   } catch (e) {
     return fail(e);
   }
 });
 
-resolver.define('discoverJsmServices', async () => {
+define('discoverJsmServices', async () => {
   try {
     const { fieldId, services } = await discoverJsmServices();
     const known = new Set((await repo.listServices()).map((s) => s.jsmServiceId).filter(Boolean));
@@ -308,7 +334,7 @@ resolver.define('discoverJsmServices', async () => {
   }
 });
 
-resolver.define('importJsmServices', async ({ payload }) => {
+define('importJsmServices', async ({ payload }) => {
   try {
     const wanted = new Set(stringArray(payload, 'ids', 500));
     const { services } = await discoverJsmServices();
