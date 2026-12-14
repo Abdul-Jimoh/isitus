@@ -9,6 +9,7 @@ import { discoverJsmServices } from '../jira/services';
 import { fetchSummary, StatusPageFetchError, type FetchLike } from '../statuspage/client';
 import { repo } from '../storage/repo';
 import { forgeGraph, requestSync } from '../sync/forge';
+import { adminOnly, hasAdminister } from './guard';
 
 const forgeFetch: FetchLike = (url) => fetch(url);
 const SUMMARY_TTL_MS = 60_000;
@@ -55,25 +56,15 @@ async function summaryFor(vendor: Vendor, maxAgeMs = SUMMARY_TTL_MS): Promise<{ 
 const resolver = new Resolver();
 
 /** The admin page is only shown to Jira admins; the resolvers check again so a direct invoke cannot bypass it. */
-async function isJiraAdmin(): Promise<boolean> {
-  const res = await api.asUser().requestJira(route`/rest/api/3/mypermissions?permissions=ADMINISTER`, {
-    headers: { Accept: 'application/json' },
-  });
-  if (!res.ok) return false;
-  const body = (await res.json()) as { permissions?: { ADMINISTER?: { havePermission?: boolean } } };
-  return body.permissions?.ADMINISTER?.havePermission === true;
-}
+const isJiraAdmin = async () =>
+  hasAdminister(
+    await api.asUser().requestJira(route`/rest/api/3/mypermissions?permissions=ADMINISTER`, {
+      headers: { Accept: 'application/json' },
+    }),
+  );
 
 type Handler = Parameters<typeof resolver.define>[1];
-const define = (name: string, fn: Handler) =>
-  resolver.define(name, async (req) => {
-    try {
-      if (!(await isJiraAdmin())) return { ok: false, error: 'Only Jira admins can manage Is It Us?.' };
-    } catch (e) {
-      return fail(e);
-    }
-    return fn(req);
-  });
+const define = (name: string, fn: Handler) => resolver.define(name, adminOnly(isJiraAdmin, fail, fn));
 
 define('getOverview', async () => {
   try {
