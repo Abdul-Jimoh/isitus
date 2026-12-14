@@ -6,16 +6,53 @@ modules:
         function: admin-resolver
       render: native
       title: Is It Us?
+  graph:connector:
+    - key: isitus-connector
+      name: Is It Us? vendor status
+      icons:
+        light: resource:icons;icon.svg
+        dark: resource:icons;icon.svg
+      objectTypes:
+        - atlassian:document
+        - atlassian:software-service
+      capabilities:
+        replicatesPermissions: false
+        syncFidelity: upsert
+        supportsIncrementalSync: false
+      datasource:
+        onConnectionChange:
+          function: connection-change
+  scheduledTrigger:
+    - key: poll-vendors
+      function: poll
+      interval: fiveMinute
+  consumer:
+    - key: sync-consumer
+      queue: isitus-sync
+      function: sync-worker
   function:
     - key: admin-resolver
       handler: index.adminHandler
+    - key: connection-change
+      handler: index.onConnectionChange
+    - key: poll
+      handler: index.pollHandler
+      timeoutSeconds: 300
+    - key: sync-worker
+      handler: index.syncWorker
+      timeoutSeconds: 600
 resources:
   - key: admin-ui
     path: src/frontend/admin.tsx
+  - key: icons
+    path: resources
 permissions:
   scopes:
     - storage:app
     - read:jira-work
+    - write:object:jira
+    - read:object:jira
+    - delete:object:jira
   external:
     fetch:
       backend:

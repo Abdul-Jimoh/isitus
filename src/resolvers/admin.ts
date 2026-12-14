@@ -8,6 +8,7 @@ import type { Service, Vendor, VendorSummary } from '../domain/types';
 import { discoverJsmServices } from '../jira/services';
 import { fetchSummary, StatusPageFetchError, type FetchLike } from '../statuspage/client';
 import { repo } from '../storage/repo';
+import { forgeGraph, requestSync } from '../sync/forge';
 
 const forgeFetch: FetchLike = (url) => fetch(url);
 const SUMMARY_TTL_MS = 60_000;
@@ -87,8 +88,33 @@ resolver.define('getOverview', async () => {
       }),
     );
     rows.sort((a, b) => a.vendor.name.localeCompare(b.vendor.name));
-    const services = await repo.listServices();
-    return { ok: true, vendors: rows, serviceCount: services.length };
+    const [services, connection, poll] = await Promise.all([
+      repo.listServices(),
+      repo.getConnection(),
+      repo.getPollReport(),
+    ]);
+    return {
+      ok: true,
+      vendors: rows,
+      serviceCount: services.length,
+      sync: {
+        connected: Boolean(connection),
+        connectedAt: connection?.connectedAt ?? null,
+        lastPollAt: poll?.finishedAt ?? null,
+        failedVendors: (poll?.vendors ?? []).filter((v) => !v.ok).map((v) => ({ vendorId: v.vendorId, error: v.error })),
+        objectsSent: (poll?.vendors ?? []).reduce((n, v) => n + v.sent, 0),
+        objectsRejected: (poll?.vendors ?? []).reduce((n, v) => n + v.rejected, 0),
+      },
+    };
+  } catch (e) {
+    return fail(e);
+  }
+});
+
+resolver.define('syncNow', async () => {
+  try {
+    await requestSync('manual');
+    return { ok: true };
   } catch (e) {
     return fail(e);
   }
@@ -151,6 +177,7 @@ resolver.define('addVendor', async ({ payload }) => {
       addedAt: new Date().toISOString(),
     };
     await repo.saveVendor(vendor);
+    await requestSync('vendor added').catch((e) => console.error('sync request failed', e));
     await repo.saveSummary(id, { summary, fetchedAt: new Date().toISOString() });
     return { ok: true, vendorId: id, existed: false };
   } catch (e) {
@@ -160,7 +187,17 @@ resolver.define('addVendor', async ({ payload }) => {
 
 resolver.define('removeVendor', async ({ payload }) => {
   try {
-    await repo.deleteVendor(reqString(payload, 'vendorId'));
+    const vendorId = reqString(payload, 'vendorId');
+    const connection = await repo.getConnection();
+    if (connection) {
+      try {
+        await forgeGraph(connection.connectionId).deleteVendor(vendorId);
+      } catch (e) {
+        // The vendor is still removed here; its graph objects stop updating and can be cleared on reconnect.
+        console.error('graph delete for removed vendor failed', vendorId, e);
+      }
+    }
+    await repo.deleteVendor(vendorId);
     return { ok: true };
   } catch (e) {
     return fail(e);
