@@ -1,0 +1,391 @@
+{
+  "generatedFrom": "test/fixtures (see SOURCES.txt)",
+  "total": {
+    "truePositive": 900,
+    "falseNegative": 0,
+    "falseAlarm": 41,
+    "trueNegative": 1118
+  },
+  "detectionRatePct": 100,
+  "falseAlarmRatePct": 3.5,
+  "vendors": [
+    {
+      "vendor": "GitHub",
+      "incidents": 50,
+      "replayed": 48,
+      "vendorLevelOnly": 12,
+      "truePositive": 148,
+      "falseNegative": 0,
+      "falseAlarm": 8,
+      "trueNegative": 178,
+      "byOffset": {
+        "10 min before the vendor post": {
+          "truePositive": 48,
+          "falseNegative": 0,
+          "falseAlarm": 0,
+          "trueNegative": 0
+        },
+        "5 min after start": {
+          "truePositive": 47,
+          "falseNegative": 0,
+          "falseAlarm": 1,
+          "trueNegative": 0
+        },
+        "30 min after start": {
+          "truePositive": 41,
+          "falseNegative": 0,
+          "falseAlarm": 5,
+          "trueNegative": 2
+        },
+        "2 h after resolution": {
+          "truePositive": 5,
+          "falseNegative": 0,
+          "falseAlarm": 0,
+          "trueNegative": 43
+        },
+        "6 h before start": {
+          "truePositive": 1,
+          "falseNegative": 0,
+          "falseAlarm": 1,
+          "trueNegative": 46
+        },
+        "1 day before start": {
+          "truePositive": 4,
+          "falseNegative": 0,
+          "falseAlarm": 0,
+          "trueNegative": 44
+        },
+        "3 days after start": {
+          "truePositive": 2,
+          "falseNegative": 0,
+          "falseAlarm": 1,
+          "trueNegative": 43
+        }
+      }
+    },
+    {
+      "vendor": "OpenAI",
+      "incidents": 25,
+      "replayed": 21,
+      "vendorLevelOnly": 21,
+      "truePositive": 73,
+      "falseNegative": 0,
+      "falseAlarm": 3,
+      "trueNegative": 70,
+      "byOffset": {
+        "10 min before the vendor post": {
+          "truePositive": 20,
+          "falseNegative": 0,
+          "falseAlarm": 0,
+          "trueNegative": 1
+        },
+        "5 min after start": {
+          "truePositive": 19,
+          "falseNegative": 0,
+          "falseAlarm": 1,
+          "trueNegative": 1
+        },
+        "30 min after start": {
+          "truePositive": 19,
+          "falseNegative": 0,
+          "falseAlarm": 0,
+          "trueNegative": 2
+        },
+        "2 h after resolution": {
+          "truePositive": 4,
+          "falseNegative": 0,
+          "falseAlarm": 0,
+          "trueNegative": 17
+        },
+        "6 h before start": {
+          "truePositive": 5,
+          "falseNegative": 0,
+          "falseAlarm": 1,
+          "trueNegative": 15
+        },
+        "1 day before start": {
+          "truePositive": 4,
+          "falseNegative": 0,
+          "falseAlarm": 1,
+          "trueNegative": 16
+        },
+        "3 days after start": {
+          "truePositive": 2,
+          "falseNegative": 0,
+          "falseAlarm": 0,
+          "trueNegative": 18
+        }
+      }
+    },
+    {
+      "vendor": "Twilio",
+      "incidents": 50,
+      "replayed": 48,
+      "vendorLevelOnly": 0,
+      "truePositive": 163,
+      "falseNegative": 0,
+      "falseAlarm": 4,
+      "trueNegative": 147,
+      "byOffset": {
+        "10 min before the vendor post": {
+          "truePositive": 48,
+          "falseNegative": 0,
+          "falseAlarm": 0,
+          "trueNegative": 0
+        },
+        "5 min after start": {
+          "truePositive": 48,
+          "falseNegative": 0,
+          "falseAlarm": 0,
+          "trueNegative": 0
+        },
+        "30 min after start": {
+          "truePositive": 47,
+          "falseNegative": 0,
+          "falseAlarm": 1,
+          "trueNegative": 0
+        },
+        "2 h after resolution": {
+          "truePositive": 2,
+          "falseNegative": 0,
+          "falseAlarm": 2,
+          "trueNegative": 38
+        },
+        "6 h before start": {
+          "truePositive": 7,
+          "falseNegative": 0,
+          "falseAlarm": 0,
+          "trueNegative": 41
+        },
+        "1 day before start": {
+          "truePositive": 6,
+          "falseNegative": 0,
+          "falseAlarm": 0,
+          "trueNegative": 42
+        },
+        "3 days after start": {
+          "truePositive": 5,
+          "falseNegative": 0,
+          "falseAlarm": 1,
+          "trueNegative": 26
+        }
+      }
+    },
+    {
+      "vendor": "Cloudflare",
+      "incidents": 50,
+      "replayed": 49,
+      "vendorLevelOnly": 2,
+      "truePositive": 132,
+      "falseNegative": 0,
+      "falseAlarm": 11,
+      "trueNegative": 198,
+      "byOffset": {
+        "10 min before the vendor post": {
+          "truePositive": 49,
+          "falseNegative": 0,
+          "falseAlarm": 0,
+          "trueNegative": 0
+        },
+        "5 min after start": {
+          "truePositive": 48,
+          "falseNegative": 0,
+          "falseAlarm": 1,
+          "trueNegative": 0
+        },
+        "30 min after start": {
+          "truePositive": 32,
+          "falseNegative": 0,
+          "falseAlarm": 9,
+          "trueNegative": 8
+        },
+        "2 h after resolution": {
+          "truePositive": 0,
+          "falseNegative": 0,
+          "falseAlarm": 0,
+          "trueNegative": 49
+        },
+        "6 h before start": {
+          "truePositive": 1,
+          "falseNegative": 0,
+          "falseAlarm": 1,
+          "trueNegative": 47
+        },
+        "1 day before start": {
+          "truePositive": 1,
+          "falseNegative": 0,
+          "falseAlarm": 0,
+          "trueNegative": 48
+        },
+        "3 days after start": {
+          "truePositive": 1,
+          "falseNegative": 0,
+          "falseAlarm": 0,
+          "trueNegative": 46
+        }
+      }
+    },
+    {
+      "vendor": "Vercel",
+      "incidents": 50,
+      "replayed": 42,
+      "vendorLevelOnly": 4,
+      "truePositive": 109,
+      "falseNegative": 0,
+      "falseAlarm": 8,
+      "trueNegative": 177,
+      "byOffset": {
+        "10 min before the vendor post": {
+          "truePositive": 41,
+          "falseNegative": 0,
+          "falseAlarm": 0,
+          "trueNegative": 1
+        },
+        "5 min after start": {
+          "truePositive": 37,
+          "falseNegative": 0,
+          "falseAlarm": 4,
+          "trueNegative": 1
+        },
+        "30 min after start": {
+          "truePositive": 30,
+          "falseNegative": 0,
+          "falseAlarm": 4,
+          "trueNegative": 8
+        },
+        "2 h after resolution": {
+          "truePositive": 0,
+          "falseNegative": 0,
+          "falseAlarm": 0,
+          "trueNegative": 42
+        },
+        "6 h before start": {
+          "truePositive": 0,
+          "falseNegative": 0,
+          "falseAlarm": 0,
+          "trueNegative": 42
+        },
+        "1 day before start": {
+          "truePositive": 1,
+          "falseNegative": 0,
+          "falseAlarm": 0,
+          "trueNegative": 41
+        },
+        "3 days after start": {
+          "truePositive": 0,
+          "falseNegative": 0,
+          "falseAlarm": 0,
+          "trueNegative": 42
+        }
+      }
+    },
+    {
+      "vendor": "Sentry",
+      "incidents": 50,
+      "replayed": 43,
+      "vendorLevelOnly": 0,
+      "truePositive": 126,
+      "falseNegative": 0,
+      "falseAlarm": 4,
+      "trueNegative": 171,
+      "byOffset": {
+        "10 min before the vendor post": {
+          "truePositive": 43,
+          "falseNegative": 0,
+          "falseAlarm": 0,
+          "trueNegative": 0
+        },
+        "5 min after start": {
+          "truePositive": 43,
+          "falseNegative": 0,
+          "falseAlarm": 0,
+          "trueNegative": 0
+        },
+        "30 min after start": {
+          "truePositive": 40,
+          "falseNegative": 0,
+          "falseAlarm": 3,
+          "trueNegative": 0
+        },
+        "2 h after resolution": {
+          "truePositive": 0,
+          "falseNegative": 0,
+          "falseAlarm": 0,
+          "trueNegative": 43
+        },
+        "6 h before start": {
+          "truePositive": 0,
+          "falseNegative": 0,
+          "falseAlarm": 0,
+          "trueNegative": 43
+        },
+        "1 day before start": {
+          "truePositive": 0,
+          "falseNegative": 0,
+          "falseAlarm": 1,
+          "trueNegative": 42
+        },
+        "3 days after start": {
+          "truePositive": 0,
+          "falseNegative": 0,
+          "falseAlarm": 0,
+          "trueNegative": 43
+        }
+      }
+    },
+    {
+      "vendor": "Jira",
+      "incidents": 50,
+      "replayed": 47,
+      "vendorLevelOnly": 0,
+      "truePositive": 149,
+      "falseNegative": 0,
+      "falseAlarm": 3,
+      "trueNegative": 177,
+      "byOffset": {
+        "10 min before the vendor post": {
+          "truePositive": 47,
+          "falseNegative": 0,
+          "falseAlarm": 0,
+          "trueNegative": 0
+        },
+        "5 min after start": {
+          "truePositive": 47,
+          "falseNegative": 0,
+          "falseAlarm": 0,
+          "trueNegative": 0
+        },
+        "30 min after start": {
+          "truePositive": 44,
+          "falseNegative": 0,
+          "falseAlarm": 2,
+          "trueNegative": 1
+        },
+        "2 h after resolution": {
+          "truePositive": 1,
+          "falseNegative": 0,
+          "falseAlarm": 0,
+          "trueNegative": 46
+        },
+        "6 h before start": {
+          "truePositive": 4,
+          "falseNegative": 0,
+          "falseAlarm": 0,
+          "trueNegative": 43
+        },
+        "1 day before start": {
+          "truePositive": 4,
+          "falseNegative": 0,
+          "falseAlarm": 1,
+          "trueNegative": 42
+        },
+        "3 days after start": {
+          "truePositive": 2,
+          "falseNegative": 0,
+          "falseAlarm": 0,
+          "trueNegative": 45
+        }
+      }
+    }
+  ]
+}
