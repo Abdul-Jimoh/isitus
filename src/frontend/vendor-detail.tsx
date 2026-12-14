@@ -24,7 +24,7 @@ import {
 import { api, type VendorDetail } from './api';
 import { COMPONENT_STATUS, INDICATOR, timeAgo } from './format';
 import { ErrorNote, Loading, StatTile, StatusLozenge } from './ui';
-import { groupComponents, leafComponents, statusSeverity } from '../domain/statuspage';
+import { groupComponents, isIncident, leafComponents, statusSeverity } from '../domain/statuspage';
 import type { ComponentMapping, VendorComponent } from '../domain/types';
 
 type Option = { label: string; value: string };
@@ -113,6 +113,7 @@ export function VendorDetailPage({
   const leaves = leafComponents(data.summary.components);
   const mapped = leaves.filter((c) => (mapping[c.id]?.length ?? 0) > 0).length;
   const affected = leaves.filter((c) => statusSeverity(c.status) > 0);
+  const realIncidents = data.summary.activeIncidents.filter(isIncident).length;
 
   const save = async (componentIds: string[], serviceIds: string[], mode: 'replace' | 'add' | 'clear') => {
     setSaving(true);
@@ -243,10 +244,10 @@ export function VendorDetailPage({
 
       {data.summary.activeIncidents.length ? (
         <SectionMessage
-          appearance={data.summary.activeIncidents.some((i) => i.impact !== 'none') ? 'warning' : 'information'}
+          appearance={realIncidents ? 'warning' : 'information'}
           title={
-            data.summary.activeIncidents.some((i) => i.impact !== 'none')
-              ? `${data.vendor.name} is reporting ${data.summary.activeIncidents.length === 1 ? 'an incident' : `${data.summary.activeIncidents.length} incidents`}`
+            realIncidents
+              ? `${data.vendor.name} is reporting ${realIncidents === 1 ? 'an incident' : `${realIncidents} incidents`}`
               : `${data.vendor.name} has posted a notice`
           }
         >

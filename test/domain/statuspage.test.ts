@@ -88,3 +88,15 @@ describe('groupComponents', () => {
     );
   });
 });
+
+describe('active incident links', () => {
+  it('builds a link from the page URL when an active incident has no shortlink (OpenAI-style pages)', () => {
+    // Real OpenAI summary with one of its real past incidents placed in the active list.
+    const summary = fixture('openai-summary.json') as Record<string, unknown>;
+    const past = (fixture('openai-incidents.json') as { incidents: Record<string, unknown>[] }).incidents[0]!;
+    expect(past.shortlink).toBeUndefined();
+    const s = parseSummary({ ...summary, incidents: [past] });
+    expect(s.activeIncidents[0]!.url).toBe(`${s.url.replace(/\/+$/, '')}/incidents/${past.id}`);
+    expect(s.activeIncidents[0]!.url.startsWith('https://')).toBe(true);
+  });
+});

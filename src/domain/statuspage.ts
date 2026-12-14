@@ -103,14 +103,15 @@ export function parseSummary(raw: unknown): VendorSummary {
   const page = raw.page;
   if (!isObj(page)) throw new StatusPageFormatError('summary.page is missing');
   const status = isObj(raw.status) ? raw.status : {};
+  const url = optStr(page, 'url') ?? '';
   return {
     pageId: str(page, 'id', 'page'),
     name: str(page, 'name', 'page'),
-    url: optStr(page, 'url') ?? '',
+    url,
     indicator: toIndicator(status.indicator),
     description: typeof status.description === 'string' ? status.description : '',
     components: arr(raw, 'components', 'summary').map(parseComponent),
-    activeIncidents: (Array.isArray(raw.incidents) ? raw.incidents : []).map(parseIncident),
+    activeIncidents: withIncidentUrls((Array.isArray(raw.incidents) ? raw.incidents : []).map(parseIncident), url),
   };
 }
 
@@ -120,10 +121,12 @@ export function parseSummary(raw: unknown): VendorSummary {
  */
 export function parseIncidents(raw: unknown, statusPageUrl: string): VendorIncident[] {
   if (!isObj(raw)) throw new StatusPageFormatError('incidents response is not an object');
+  return withIncidentUrls(arr(raw, 'incidents', 'incidents').map(parseIncident), statusPageUrl);
+}
+
+function withIncidentUrls(incidents: VendorIncident[], statusPageUrl: string): VendorIncident[] {
   const base = statusPageUrl.replace(/\/+$/, '');
-  return arr(raw, 'incidents', 'incidents')
-    .map(parseIncident)
-    .map((i) => (i.url ? i : { ...i, url: `${base}/incidents/${i.id}` }));
+  return incidents.map((i) => (i.url || !base ? i : { ...i, url: `${base}/incidents/${i.id}` }));
 }
 
 export interface ComponentGroup {
@@ -165,3 +168,6 @@ const SEVERITY: Record<ComponentStatus, number> = {
 };
 
 export const statusSeverity = (s: ComponentStatus): number => SEVERITY[s];
+
+/** Vendors pin impact-"none" posts (moved pages, notices); they are not evidence of trouble. */
+export const isIncident = (i: { impact: string }) => i.impact !== 'none';

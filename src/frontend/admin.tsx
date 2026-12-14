@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import ForgeReconciler, { Button, Inline, SectionMessage, Stack, Tab, TabList, TabPanel, Tabs, Text, Box } from '@forge/react';
 import { api, type OverviewRow, type SyncStatus } from './api';
 import { timeAgo } from './format';
+import { isIncident } from '../domain/statuspage';
 import { ErrorNote, Loading, StatTile } from './ui';
 import { AddVendorModal, VendorsTable } from './vendors';
 import { VendorDetailPage } from './vendor-detail';
@@ -99,7 +100,7 @@ function App() {
   }
 
   const vendors = rows ?? [];
-  const incidentVendors = vendors.filter((r) => r.activeIncidents.some((i) => i.impact !== 'none'));
+  const incidentVendors = vendors.filter((r) => r.activeIncidents.some(isIncident));
   const withIncident = incidentVendors.length;
   const totalComponents = vendors.reduce((n, r) => n + r.componentCount, 0);
   const totalMapped = vendors.reduce((n, r) => n + r.mappedCount, 0);
