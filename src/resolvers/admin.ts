@@ -203,6 +203,7 @@ resolver.define('setMapping', async ({ payload }) => {
       new Set(services.map((s) => s.id)),
     );
     await repo.saveMapping(vendorId, next);
+    console.log('setMapping', vendorId, mode, stringArray(payload, 'componentIds'));
     return { ok: true, mapping: next };
   } catch (e) {
     return fail(e);

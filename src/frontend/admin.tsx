@@ -45,7 +45,8 @@ function App() {
   }
 
   const vendors = rows ?? [];
-  const withIncident = vendors.filter((r) => r.activeIncidents.some((i) => i.impact !== 'none')).length;
+  const incidentVendors = vendors.filter((r) => r.activeIncidents.some((i) => i.impact !== 'none'));
+  const withIncident = incidentVendors.length;
   const totalComponents = vendors.reduce((n, r) => n + r.componentCount, 0);
   const totalMapped = vendors.reduce((n, r) => n + r.mappedCount, 0);
   const lastChecked = vendors.map((r) => r.fetchedAt).filter((t): t is string => Boolean(t)).sort().pop() ?? null;
@@ -64,14 +65,14 @@ function App() {
       <ErrorNote message={error} />
 
       <Inline space="space.200" shouldWrap>
-        <StatTile label="Vendors watched" value={String(vendors.length)} />
+        <StatTile label="Vendors watched" value={String(vendors.length)} hint={`Last checked ${timeAgo(lastChecked)}`} />
         <StatTile
           label="Reporting an incident"
           value={String(withIncident)}
-          hint={withIncident ? 'See Active incident below' : 'All quiet'}
+          hint={withIncident ? incidentVendors.map((r) => r.vendor.name).join(', ') : 'All quiet'}
         />
         <StatTile label="Components mapped" value={`${totalMapped} of ${totalComponents}`} />
-        <StatTile label="Your services" value={String(serviceCount)} hint={`Last checked ${timeAgo(lastChecked)}`} />
+        <StatTile label="Your services" value={String(serviceCount)} />
       </Inline>
 
       <Tabs id="admin-tabs" selected={tab} onChange={(i: number) => setTab(i)}>

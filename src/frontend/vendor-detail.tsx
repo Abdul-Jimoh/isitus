@@ -7,6 +7,12 @@ import {
   Heading,
   Inline,
   Link,
+  Modal,
+  ModalBody,
+  ModalFooter,
+  ModalHeader,
+  ModalTitle,
+  ModalTransition,
   SectionMessage,
   Select,
   Stack,
@@ -49,6 +55,7 @@ export function VendorDetailPage({
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkServices, setBulkServices] = useState<Option[]>([]);
   const [saving, setSaving] = useState(false);
+  const [editing, setEditing] = useState<VendorComponent | null>(null);
 
   const load = async (refresh = false) => {
     setRefreshing(refresh);
@@ -74,6 +81,8 @@ export function VendorDetailPage({
     [data],
   );
   const optionById = useMemo(() => new Map(serviceOptions.map((o) => [o.value, o])), [serviceOptions]);
+  const serviceNames = (ids: string[]) =>
+    ids.map((id) => data?.services.find((s) => s.id === id)?.name).filter((n): n is string => Boolean(n));
 
   const matches = (c: VendorComponent) =>
     (!query.trim() || c.name.toLowerCase().includes(query.trim().toLowerCase())) &&
@@ -173,16 +182,21 @@ export function VendorDetailPage({
         {
           key: 'svc',
           content: (
-            <Select
-              isMulti
-              isClearable
-              spacing="compact"
-              placeholder="Not mapped"
-              options={serviceOptions}
-              value={(mapping[c.id] ?? []).map((id) => optionById.get(id)).filter((o): o is Option => Boolean(o))}
-              onChange={(v: Option[] | null) => save([c.id], (v ?? []).map((o) => o.value), 'replace')}
-              isDisabled={!serviceOptions.length}
-            />
+            <Inline space="space.100" alignBlock="center" spread="space-between">
+              {mapping[c.id]?.length ? (
+                <Text>{serviceNames(mapping[c.id] ?? []).join(', ')}</Text>
+              ) : (
+                <Text color="color.text.subtlest">Not mapped</Text>
+              )}
+              <Button
+                appearance="subtle"
+                spacing="compact"
+                isDisabled={!serviceOptions.length}
+                onClick={() => setEditing(c)}
+              >
+                Edit
+              </Button>
+            </Inline>
           ),
         },
       ],
@@ -191,6 +205,12 @@ export function VendorDetailPage({
   });
 
   const selectedIds = [...selected];
+  const nameById = new Map(data.summary.components.map((c) => [c.id, c.name]));
+  const selectedNames = selectedIds.map((id) => nameById.get(id) ?? id);
+  const selectedLabel =
+    selectedNames.length <= 3
+      ? selectedNames.join(', ')
+      : `${selectedNames.slice(0, 3).join(', ')} and ${selectedNames.length - 3} more`;
 
   return (
     <Stack space="space.300">
@@ -271,7 +291,7 @@ export function VendorDetailPage({
       {selectedIds.length ? (
         <Box xcss={bulkBar}>
           <Inline space="space.150" alignBlock="center" shouldWrap>
-            <Text weight="bold">{`${selectedIds.length} selected`}</Text>
+            <Text weight="bold">{`${selectedIds.length} selected: ${selectedLabel}`}</Text>
             <Box xcss={grow}>
               <Select
                 isMulti
@@ -327,6 +347,69 @@ export function VendorDetailPage({
         }}
         rows={rows}
       />
+
+      {editing ? (
+        <EditMappingModal
+          component={editing}
+          options={serviceOptions}
+          initial={(mapping[editing.id] ?? []).map((id) => optionById.get(id)).filter((o): o is Option => Boolean(o))}
+          saving={saving}
+          onClose={() => setEditing(null)}
+          onSave={async (ids) => {
+            if (await save([editing.id], ids, ids.length ? 'replace' : 'clear')) setEditing(null);
+          }}
+        />
+      ) : null}
     </Stack>
+  );
+}
+
+function EditMappingModal({
+  component,
+  options,
+  initial,
+  saving,
+  onClose,
+  onSave,
+}: {
+  component: VendorComponent;
+  options: Option[];
+  initial: Option[];
+  saving: boolean;
+  onClose: () => void;
+  onSave: (serviceIds: string[]) => void;
+}) {
+  const [picked, setPicked] = useState<Option[]>(initial);
+  return (
+    <ModalTransition>
+      <Modal onClose={onClose}>
+        <ModalHeader>
+          <ModalTitle>{`Map ${component.name}`}</ModalTitle>
+        </ModalHeader>
+        <ModalBody>
+          <Stack space="space.100">
+            <Text color="color.text.subtle">
+              When the vendor reports trouble on this component, these services are named as affected.
+            </Text>
+            <Select
+              isMulti
+              isClearable
+              placeholder="Not mapped"
+              options={options}
+              defaultValue={initial}
+              onChange={(v: Option[] | null) => setPicked(v ?? [])}
+            />
+          </Stack>
+        </ModalBody>
+        <ModalFooter>
+          <Button appearance="subtle" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button appearance="primary" isDisabled={saving} onClick={() => onSave(picked.map((o) => o.value))}>
+            {saving ? 'Saving…' : 'Save'}
+          </Button>
+        </ModalFooter>
+      </Modal>
+    </ModalTransition>
   );
 }
