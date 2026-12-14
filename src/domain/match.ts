@@ -1,0 +1,136 @@
+import { isIncident } from './statuspage';
+import type { ComponentMapping, Service, Vendor, VendorComponent, VendorIncident } from './types';
+
+export type Verdict = 'likely-upstream' | 'partial' | 'no-vendor-issue';
+
+/**
+ * How far around the alert a vendor incident still counts. Vendors often post after customers
+ * notice, so an incident that starts shortly after the alert is still evidence.
+ */
+export const WINDOW = {
+  /** A vendor incident may start up to this long after the alert. */
+  postedAfterAlertMs: 45 * 60_000,
+  /** A resolved vendor incident counts if it ended no earlier than this before the alert. */
+  resolvedBeforeAlertMs: 15 * 60_000,
+} as const;
+
+export interface VendorEvidence {
+  vendor: Vendor;
+  components: VendorComponent[];
+  mapping: ComponentMapping;
+  incidents: VendorIncident[];
+}
+
+export interface Alert {
+  /** When the team's incident or first alert started. */
+  at: string;
+  /** The team's services the incident names as affected. Empty when it names none. */
+  serviceIds: string[];
+}
+
+export type MatchKind =
+  /** The incident hits a component mapped to one of the alert's services. */
+  | 'service'
+  /** The vendor names no components, and the vendor is mapped to one of the alert's services. */
+  | 'vendor-wide'
+  /** The incident hits watched components that are not mapped to the alert's services. */
+  | 'other-component';
+
+export interface Finding {
+  kind: MatchKind;
+  vendorId: string;
+  vendorName: string;
+  incidentId: string;
+  incidentName: string;
+  url: string;
+  impact: VendorIncident['impact'];
+  status: string;
+  startedAt: string;
+  resolvedAt: string | null;
+  /** Positive when the vendor incident started before the alert. */
+  minutesBeforeAlert: number;
+  componentNames: string[];
+  services: { id: string; name: string; ownerTeam: string | null }[];
+}
+
+export interface MatchResult {
+  verdict: Verdict;
+  alertAt: string;
+  findings: Finding[];
+  vendorsChecked: number;
+}
+
+const impactRank: Record<string, number> = { critical: 4, major: 3, minor: 2, maintenance: 1, none: 0, unknown: 0 };
+const kindRank: Record<MatchKind, number> = { service: 2, 'vendor-wide': 1, 'other-component': 0 };
+
+export function overlaps(incident: VendorIncident, alertMs: number): boolean {
+  const start = Date.parse(incident.startedAt);
+  if (Number.isNaN(start) || start > alertMs + WINDOW.postedAfterAlertMs) return false;
+  if (incident.resolvedAt === null) return true;
+  const end = Date.parse(incident.resolvedAt);
+  return Number.isNaN(end) || end >= alertMs - WINDOW.resolvedBeforeAlertMs;
+}
+
+/**
+ * Decides whether a vendor incident explains the team's incident. Deterministic: the same inputs
+ * always give the same verdict, and every finding carries the vendor's own record link.
+ *
+ * With no affected services on the alert, any mapped component counts as the team's.
+ */
+export function matchAlert(alert: Alert, vendors: readonly VendorEvidence[], services: readonly Service[]): MatchResult {
+  const alertMs = Date.parse(alert.at);
+  if (Number.isNaN(alertMs)) throw new Error(`alert time is not a date: ${alert.at}`);
+  const serviceById = new Map(services.map((s) => [s.id, s]));
+  const wanted = new Set(alert.serviceIds);
+  const relevant = (sid: string) => serviceById.has(sid) && (wanted.size === 0 || wanted.has(sid));
+
+  const findings: Finding[] = [];
+  for (const v of vendors) {
+    const byId = new Map(v.components.map((c) => [c.id, c]));
+    const vendorServices = new Set(Object.values(v.mapping).flat().filter(relevant));
+    for (const incident of v.incidents) {
+      if (!isIncident(incident) || !overlaps(incident, alertMs)) continue;
+      const hitServices = new Set(incident.componentIds.flatMap((cid) => v.mapping[cid] ?? []).filter(relevant));
+      let kind: MatchKind | null = null;
+      if (hitServices.size) kind = 'service';
+      else if (!incident.componentIds.length && vendorServices.size) kind = 'vendor-wide';
+      else if (incident.componentIds.some((cid) => byId.has(cid))) kind = 'other-component';
+      else if (!incident.componentIds.length) kind = 'other-component';
+      if (!kind) continue;
+
+      const serviceIds = kind === 'vendor-wide' ? vendorServices : hitServices;
+      findings.push({
+        kind,
+        vendorId: v.vendor.id,
+        vendorName: v.vendor.name,
+        incidentId: incident.id,
+        incidentName: incident.name,
+        url: incident.url,
+        impact: incident.impact,
+        status: incident.status,
+        startedAt: incident.startedAt,
+        resolvedAt: incident.resolvedAt,
+        minutesBeforeAlert: Math.round((alertMs - Date.parse(incident.startedAt)) / 60_000),
+        componentNames: incident.componentIds.map((cid) => byId.get(cid)?.name).filter((n): n is string => Boolean(n)),
+        services: [...serviceIds]
+          .map((sid) => serviceById.get(sid)!)
+          .map((s) => ({ id: s.id, name: s.name, ownerTeam: s.ownerTeam })),
+      });
+    }
+  }
+
+  findings.sort(
+    (a, b) =>
+      kindRank[b.kind] - kindRank[a.kind] ||
+      (impactRank[b.impact] ?? 0) - (impactRank[a.impact] ?? 0) ||
+      Math.abs(a.minutesBeforeAlert) - Math.abs(b.minutesBeforeAlert) ||
+      a.incidentId.localeCompare(b.incidentId),
+  );
+
+  const verdict: Verdict = findings.some((f) => f.kind !== 'other-component')
+    ? 'likely-upstream'
+    : findings.length
+      ? 'partial'
+      : 'no-vendor-issue';
+  return { verdict, alertAt: alert.at, findings, vendorsChecked: vendors.length };
+}
