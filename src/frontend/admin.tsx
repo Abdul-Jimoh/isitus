@@ -1,15 +1,68 @@
 import React, { useEffect, useState } from 'react';
-import ForgeReconciler, { Button, Inline, Stack, Tab, TabList, TabPanel, Tabs, Text, Box } from '@forge/react';
-import { api, type OverviewRow } from './api';
+import ForgeReconciler, { Button, Inline, SectionMessage, Stack, Tab, TabList, TabPanel, Tabs, Text, Box } from '@forge/react';
+import { api, type OverviewRow, type SyncStatus } from './api';
 import { timeAgo } from './format';
 import { ErrorNote, Loading, StatTile } from './ui';
 import { AddVendorModal, VendorsTable } from './vendors';
 import { VendorDetailPage } from './vendor-detail';
 import { ServicesPage } from './services';
 
+function SyncBanner({ sync, vendors }: { sync: SyncStatus; vendors: OverviewRow[] }) {
+  const [requested, setRequested] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const name = (id: string) => vendors.find((v) => v.vendor.id === id)?.vendor.name ?? id;
+  const syncNow = async () => {
+    const r = await api.syncNow();
+    if (r.ok) setRequested(true);
+    else setError(r.error);
+  };
+  const button = (
+    <Button spacing="compact" isDisabled={requested} onClick={syncNow}>
+      {requested ? 'Sync requested' : 'Sync now'}
+    </Button>
+  );
+
+  if (!sync.connected) {
+    return (
+      <SectionMessage appearance="information" title="Teamwork Graph is not connected yet">
+        <Text>
+          Vendor status is still checked every five minutes. To make vendor incidents searchable in Rovo and linked to your
+          services, an organization admin connects "Is It Us? vendor status" under Atlassian Administration → Apps →
+          Connected apps.
+        </Text>
+        <ErrorNote message={error} />
+      </SectionMessage>
+    );
+  }
+  const problems = [
+    ...sync.failedVendors.map((f) => `${name(f.vendorId)}: ${f.error ?? 'could not be read'}`),
+    ...(sync.objectsRejected ? [`${sync.objectsRejected} objects were rejected by Teamwork Graph; see the app logs`] : []),
+  ];
+  return (
+    <SectionMessage
+      appearance={problems.length ? 'warning' : 'success'}
+      title={`Teamwork Graph connected · last sync ${sync.lastPollAt ? timeAgo(sync.lastPollAt) : 'pending'}`}
+    >
+      <Stack space="space.100">
+        <Text>
+          {sync.lastPollAt
+            ? `Vendor components and incidents sync every five minutes. The last sync sent ${sync.objectsSent} changed objects.`
+            : 'The first sync is on its way.'}
+        </Text>
+        {problems.map((p) => (
+          <Text key={p}>{p}</Text>
+        ))}
+        <ErrorNote message={error} />
+        <Box>{button}</Box>
+      </Stack>
+    </SectionMessage>
+  );
+}
+
 function App() {
   const [rows, setRows] = useState<OverviewRow[] | null>(null);
   const [serviceCount, setServiceCount] = useState(0);
+  const [sync, setSync] = useState<SyncStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [openVendor, setOpenVendor] = useState<string | null>(null);
@@ -20,6 +73,7 @@ function App() {
     if (r.ok) {
       setRows(r.vendors);
       setServiceCount(r.serviceCount);
+      setSync(r.sync);
       setError(null);
     } else setError(r.error);
   };
@@ -74,6 +128,8 @@ function App() {
         <StatTile label="Components mapped" value={`${totalMapped} of ${totalComponents}`} />
         <StatTile label="Your services" value={String(serviceCount)} />
       </Inline>
+
+      {sync ? <SyncBanner sync={sync} vendors={vendors} /> : null}
 
       <Tabs id="admin-tabs" selected={tab} onChange={(i: number) => setTab(i)}>
         <TabList>

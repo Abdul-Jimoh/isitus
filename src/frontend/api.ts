@@ -22,6 +22,15 @@ export interface OverviewRow {
   error: string | null;
 }
 
+export interface SyncStatus {
+  connected: boolean;
+  connectedAt: string | null;
+  lastPollAt: string | null;
+  failedVendors: { vendorId: string; error: string | null }[];
+  objectsSent: number;
+  objectsRejected: number;
+}
+
 export interface VendorDetail {
   vendor: Vendor;
   summary: VendorSummary;
@@ -31,7 +40,8 @@ export interface VendorDetail {
 }
 
 export const api = {
-  overview: () => invoke<Result<{ vendors: OverviewRow[]; serviceCount: number }>>('getOverview'),
+  overview: () => invoke<Result<{ vendors: OverviewRow[]; serviceCount: number; sync: SyncStatus }>>('getOverview'),
+  syncNow: () => invoke<Result<object>>('syncNow'),
   catalogue: () =>
     invoke<Result<{ verifiedOn: string; vendors: (CatalogueVendor & { added: boolean })[] }>>('getCatalogue'),
   preview: (input: string) =>
