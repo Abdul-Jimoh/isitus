@@ -75,7 +75,8 @@ export function overlaps(incident: VendorIncident, alertMs: number): boolean {
  * Decides whether a vendor incident explains the team's incident. Deterministic: the same inputs
  * always give the same verdict, and every finding carries the vendor's own record link.
  *
- * With no affected services on the alert, any mapped component counts as the team's.
+ * With no affected services on the alert, any mapped component counts as the team's. Vendors with
+ * no component mapped to any service are skipped: the team has not said it depends on them.
  */
 export function matchAlert(alert: Alert, vendors: readonly VendorEvidence[], services: readonly Service[]): MatchResult {
   const alertMs = Date.parse(alert.at);
@@ -88,6 +89,9 @@ export function matchAlert(alert: Alert, vendors: readonly VendorEvidence[], ser
   for (const v of vendors) {
     const byId = new Map(v.components.map((c) => [c.id, c]));
     const vendorServices = new Set(Object.values(v.mapping).flat().filter(relevant));
+    // A vendor with nothing mapped is watched but not depended on: its incidents are not evidence.
+    const dependedOn = Object.values(v.mapping).some((ids) => ids.some((sid) => serviceById.has(sid)));
+    if (!dependedOn) continue;
     for (const incident of v.incidents) {
       if (!isIncident(incident) || !overlaps(incident, alertMs)) continue;
       const hitServices = new Set(incident.componentIds.flatMap((cid) => v.mapping[cid] ?? []).filter(relevant));

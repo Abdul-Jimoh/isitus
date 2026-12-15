@@ -55,6 +55,14 @@ describe('matchAlert', () => {
     expect(text.evidence[0]).toContain('Vendor record: https://status.twilio.com/incidents/i1');
   });
 
+  it('ignores vendors with nothing mapped: watched is not depended on', () => {
+    const unmapped = twilio([inc({}), inc({ id: 'i2', componentIds: [] })], {});
+    const r = matchAlert(alert('2026-12-14T08:58:00Z'), [unmapped], services);
+    expect(r.verdict).toBe('no-vendor-issue');
+    expect(r.findings).toEqual([]);
+    expect(r.vendorsChecked).toBe(1);
+  });
+
   it('says partial when the vendor is down on a component not mapped to the affected services', () => {
     const r = matchAlert(alert('2026-12-14T08:58:00Z'), [twilio([inc({ componentIds: ['voice'] })])], services);
     expect(r.verdict).toBe('partial');
