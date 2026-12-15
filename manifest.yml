@@ -26,6 +26,13 @@ modules:
     - key: poll-vendors
       function: poll
       interval: fiveMinute
+  trigger:
+    - key: incident-trigger
+      function: incident-created
+      events:
+        - avi:jira:created:issue
+      filter:
+        ignoreSelf: true
   consumer:
     - key: sync-consumer
       queue: isitus-sync
@@ -41,6 +48,8 @@ modules:
     - key: sync-worker
       handler: index.syncWorker
       timeoutSeconds: 600
+    - key: incident-created
+      handler: index.onIssueCreated
 resources:
   - key: admin-ui
     path: src/frontend/admin.tsx
@@ -50,6 +59,7 @@ permissions:
   scopes:
     - storage:app
     - read:jira-work
+    - write:jira-work
     - write:object:jira
     - read:object:jira
     - delete:object:jira

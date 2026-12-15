@@ -17,6 +17,8 @@ export interface Assessment {
   result: MatchResult;
   text: VerdictText;
   comment: AdfDoc;
+  /** Every vendor whose status was checked, live or from the snapshot. */
+  vendorNames: string[];
   /** Vendors whose live status could not be fetched; their stored snapshot was used instead. */
   staleVendors: string[];
 }
@@ -55,5 +57,6 @@ export async function assessIncident(
   const evidence = results.flatMap((r) => (r.e ? [r.e] : []));
   const staleVendors = vendors.filter((_, i) => results[i]!.stale).map((v) => v.name);
   const result = matchAlert({ at: incident.openedAt, serviceIds: resolveServiceIds(incident.affected, services) }, evidence, services);
-  return { result, text: summarize(result), comment: verdictComment(result, evidence.map((e) => e.vendor.name)), staleVendors };
+  const vendorNames = evidence.map((e) => e.vendor.name);
+  return { result, text: summarize(result), comment: verdictComment(result, vendorNames), vendorNames, staleVendors };
 }

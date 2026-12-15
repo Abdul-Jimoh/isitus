@@ -1,5 +1,6 @@
 import { kvs, WhereConditions } from '@forge/kvs';
 import type { ComponentMapping, Service, Vendor, VendorIncident, VendorSummary } from '../domain/types';
+import type { Finding, Verdict } from '../domain/match';
 import type { PollReport } from '../sync/poll';
 import { writeIfChanged } from './write-if-changed';
 
@@ -13,7 +14,23 @@ const K = {
   sent: (vendorId: string) => `graphsent:${vendorId}`,
   connection: 'graph:connection',
   pollReport: 'poll:last',
+  verdict: (issueId: string) => `verdict:${issueId}`,
 };
+
+/** The verdict posted on one Jira incident; read by the issue panel and the history page. */
+export interface StoredVerdict {
+  issueId: string;
+  issueKey: string;
+  openedAt: string;
+  checkedAt: string;
+  verdict: Verdict;
+  title: string;
+  headline: string;
+  findings: Finding[];
+  vendorsChecked: string[];
+  staleVendors: string[];
+  commentId: string | null;
+}
 
 export interface GraphConnection {
   connectionId: string;
@@ -88,4 +105,8 @@ export const repo = {
 
   getPollReport: () => kvs.get<PollReport>(K.pollReport),
   savePollReport: (r: PollReport) => kvs.set(K.pollReport, r),
+
+  getVerdict: (issueId: string) => kvs.get<StoredVerdict>(K.verdict(issueId)),
+  saveVerdict: (v: StoredVerdict) => kvs.set(K.verdict(v.issueId), v),
+  listVerdicts: () => listByPrefix<StoredVerdict>('verdict:'),
 };
