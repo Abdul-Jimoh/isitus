@@ -14,6 +14,58 @@ modules:
       render: native
       title: Is It Us?
       label: Is It Us?
+  rovo:agent:
+    - key: isitus-agent
+      name: Is It Us?
+      description: Tells on-call engineers whether an incident is caused by a vendor outage or by their own systems, with the vendor's own records as evidence.
+      prompt: resource:agent-prompt;agent.txt
+      conversationStarters:
+        - Is this incident caused by a vendor?
+        - What is the status of our vendors right now?
+        - Draft a customer update for this incident
+      actions:
+        - is-it-us
+        - vendor-status
+        - add-incident-note
+  action:
+    - key: is-it-us
+      name: Check whether an incident is caused by a vendor
+      function: action-is-it-us
+      actionVerb: GET
+      description: Returns the Is It Us? verdict for a Jira incident (Likely upstream, Partial or No vendor issue) with the matching vendor incidents and their links.
+      inputs:
+        issueKey:
+          title: Incident key
+          type: string
+          required: false
+          description: The Jira incident key, for example ITO-123. Leave empty to use the work item the user is viewing.
+    - key: vendor-status
+      name: Get the current status of watched vendors
+      function: action-vendor-status
+      actionVerb: GET
+      description: Returns the current status page summary and open incidents for the vendors the team watches, optionally for one vendor.
+      inputs:
+        vendor:
+          title: Vendor name
+          type: string
+          required: false
+          description: A vendor name such as Twilio. Leave empty for all watched vendors.
+    - key: add-incident-note
+      name: Add an internal note to an incident
+      function: action-add-note
+      actionVerb: CREATE
+      description: Adds an internal note (not visible to customers) to a Jira incident, written as the user. Use only when the user asks to add a note.
+      inputs:
+        issueKey:
+          title: Incident key
+          type: string
+          required: true
+          description: The Jira incident key, for example ITO-123.
+        note:
+          title: Note
+          type: string
+          required: true
+          description: The text of the note.
   graph:connector:
     - key: isitus-connector
       name: Is It Us? vendor status
@@ -60,11 +112,19 @@ modules:
       handler: index.onIssueCreated
     - key: incident-panel-resolver
       handler: index.incidentPanelHandler
+    - key: action-is-it-us
+      handler: index.isItUsAction
+    - key: action-vendor-status
+      handler: index.vendorStatusAction
+    - key: action-add-note
+      handler: index.addIncidentNoteAction
 resources:
   - key: admin-ui
     path: src/frontend/admin.tsx
   - key: incident-panel
     path: src/frontend/incident-panel.tsx
+  - key: agent-prompt
+    path: prompts
   - key: icons
     path: resources
 permissions:
