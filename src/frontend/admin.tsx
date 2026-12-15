@@ -28,8 +28,8 @@ function SyncBanner({ sync, vendors }: { sync: SyncStatus; vendors: OverviewRow[
       <SectionMessage appearance="information" title="Teamwork Graph is not connected yet">
         <Text>
           Vendor status is still checked every five minutes. To make vendor incidents searchable in Rovo and linked to your
-          services, an organization admin connects "Is It Us? vendor status" under Atlassian Administration → Apps →
-          Connected apps.
+          services, an organization admin connects it once: admin.atlassian.com → Apps → Sites → this site → Connected
+          apps → this app → Connections tab → Connect → "Is It Us? vendor status".
         </Text>
         <ErrorNote message={error} />
       </SectionMessage>
