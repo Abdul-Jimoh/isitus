@@ -6,6 +6,14 @@ modules:
         function: admin-resolver
       render: native
       title: Is It Us?
+  jira:issueContext:
+    - key: isitus-incident-panel
+      resource: incident-panel
+      resolver:
+        function: incident-panel-resolver
+      render: native
+      title: Is It Us?
+      label: Is It Us?
   graph:connector:
     - key: isitus-connector
       name: Is It Us? vendor status
@@ -50,9 +58,13 @@ modules:
       timeoutSeconds: 600
     - key: incident-created
       handler: index.onIssueCreated
+    - key: incident-panel-resolver
+      handler: index.incidentPanelHandler
 resources:
   - key: admin-ui
     path: src/frontend/admin.tsx
+  - key: incident-panel
+    path: src/frontend/incident-panel.tsx
   - key: icons
     path: resources
 permissions:

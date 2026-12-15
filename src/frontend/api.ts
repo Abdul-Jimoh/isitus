@@ -5,7 +5,7 @@ export type Result<T> = ({ ok: true } & T) | { ok: false; error: string };
 
 // The bridge returns either the body or { body, metadata } depending on how it
 // was called; every resolver here returns an object with `ok`.
-async function invoke<R extends { ok: boolean }>(key: string, payload?: Record<string, unknown>): Promise<R> {
+export async function invoke<R extends { ok: boolean }>(key: string, payload?: Record<string, unknown>): Promise<R> {
   const res = (await bridgeInvoke(key, payload)) as R | { body: R };
   if (res && typeof res === 'object' && !('ok' in res) && 'body' in res) return res.body;
   return res as R;
