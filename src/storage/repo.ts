@@ -1,11 +1,13 @@
 import { kvs, WhereConditions } from '@forge/kvs';
 import type { ComponentMapping, Service, Vendor, VendorIncident, VendorSummary } from '../domain/types';
 import type { PollReport } from '../sync/poll';
+import { writeIfChanged } from './write-if-changed';
 
 const K = {
   vendor: (id: string) => `vendor:${id}`,
   mapping: (vendorId: string) => `mapping:${vendorId}`,
   summary: (vendorId: string) => `summary:${vendorId}`,
+  checked: (vendorId: string) => `checked:${vendorId}`,
   service: (id: string) => `service:${id}`,
   incidents: (vendorId: string) => `incidents:${vendorId}`,
   sent: (vendorId: string) => `graphsent:${vendorId}`,
@@ -17,6 +19,9 @@ export interface GraphConnection {
   connectionId: string;
   connectedAt: string;
 }
+
+const setIfChanged = <T>(key: string, value: T) =>
+  writeIfChanged(() => kvs.get<T>(key), (v) => kvs.set(key, v), value);
 
 async function listByPrefix<T>(prefix: string): Promise<T[]> {
   const out: T[] = [];
@@ -42,25 +47,39 @@ export const repo = {
   saveVendor: (v: Vendor) => kvs.set(K.vendor(v.id), v),
   async deleteVendor(id: string) {
     await Promise.all(
-      [K.vendor(id), K.mapping(id), K.summary(id), K.incidents(id), K.sent(id)].map((k) => kvs.delete(k)),
+      [K.vendor(id), K.mapping(id), K.summary(id), K.checked(id), K.incidents(id), K.sent(id)].map((k) => kvs.delete(k)),
     );
   },
 
   getMapping: async (vendorId: string) => (await kvs.get<ComponentMapping>(K.mapping(vendorId))) ?? {},
   saveMapping: (vendorId: string, m: ComponentMapping) => kvs.set(K.mapping(vendorId), m),
 
-  getSummary: (vendorId: string) => kvs.get<CachedSummary>(K.summary(vendorId)),
-  saveSummary: (vendorId: string, c: CachedSummary) => kvs.set(K.summary(vendorId), c),
+  /** The summary is rewritten only when it changes; the time it was last checked lives in a small key of its own. */
+  async getSummary(vendorId: string): Promise<CachedSummary | undefined> {
+    const [cached, checked] = await Promise.all([
+      kvs.get<VendorSummary>(K.summary(vendorId)),
+      kvs.get<string>(K.checked(vendorId)),
+    ]);
+    if (!cached) return undefined;
+    // Older installs stored { fetchedAt, summary } under the summary key.
+    const legacy = cached as unknown as Partial<CachedSummary>;
+    const summary = legacy.summary && legacy.fetchedAt ? legacy.summary : cached;
+    return { summary, fetchedAt: checked ?? legacy.fetchedAt ?? new Date(0).toISOString() };
+  },
+  async saveSummary(vendorId: string, c: CachedSummary) {
+    await setIfChanged(K.summary(vendorId), c.summary);
+    await kvs.set(K.checked(vendorId), c.fetchedAt);
+  },
 
   listServices: () => listByPrefix<Service>('service:'),
   saveService: (s: Service) => kvs.set(K.service(s.id), s),
   deleteService: (id: string) => kvs.delete(K.service(id)),
 
   getIncidents: async (vendorId: string) => (await kvs.get<VendorIncident[]>(K.incidents(vendorId))) ?? [],
-  saveIncidents: (vendorId: string, incidents: VendorIncident[]) => kvs.set(K.incidents(vendorId), incidents),
+  saveIncidents: (vendorId: string, incidents: VendorIncident[]) => setIfChanged(K.incidents(vendorId), incidents),
 
   getSentHashes: async (vendorId: string) => (await kvs.get<Record<string, string>>(K.sent(vendorId))) ?? {},
-  saveSentHashes: (vendorId: string, h: Record<string, string>) => kvs.set(K.sent(vendorId), h),
+  saveSentHashes: (vendorId: string, h: Record<string, string>) => setIfChanged(K.sent(vendorId), h),
   clearSentHashes: (vendorId: string) => kvs.delete(K.sent(vendorId)),
 
   getConnection: () => kvs.get<GraphConnection>(K.connection),
