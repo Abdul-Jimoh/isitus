@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest';
+import { historyForTool, parseRangeDays, parseSince, verdictForTool } from '../../src/domain/mcp-text';
+import type { Finding } from '../../src/domain/match';
+import type { VendorIncident } from '../../src/domain/types';
+
+const now = new Date('2026-12-17T12:00:00Z');
+
+describe('parseSince', () => {
+  it('reads empty, relative and ISO times', () => {
+    expect(parseSince('', now)).toEqual({ ok: true, value: now });
+    expect(parseSince('20m', now)).toEqual({ ok: true, value: new Date('2026-12-17T11:40:00Z') });
+    expect(parseSince('2 hours ago', now)).toEqual({ ok: true, value: new Date('2026-12-17T10:00:00Z') });
+    expect(parseSince('1d', now)).toEqual({ ok: true, value: new Date('2026-12-16T12:00:00Z') });
+    expect(parseSince('2026-12-17T09:30:00Z', now)).toEqual({ ok: true, value: new Date('2026-12-17T09:30:00Z') });
+  });
+
+  it('refuses nonsense, the future and more than 90 days back', () => {
+    expect(parseSince('yesterday-ish', now).ok).toBe(false);
+    expect(parseSince('2026-12-18T12:00:00Z', now).ok).toBe(false);
+    expect(parseSince('91d', now).ok).toBe(false);
+  });
+});
+
+describe('parseRangeDays', () => {
+  it('defaults to 30, caps at 90, refuses nonsense', () => {
+    expect(parseRangeDays(undefined)).toEqual({ ok: true, value: 30 });
+    expect(parseRangeDays('7d')).toEqual({ ok: true, value: 7 });
+    expect(parseRangeDays(12)).toEqual({ ok: true, value: 12 });
+    expect(parseRangeDays('365 days')).toEqual({ ok: true, value: 90 });
+    expect(parseRangeDays('0').ok).toBe(false);
+    expect(parseRangeDays('last quarter').ok).toBe(false);
+  });
+});
+
+const inc = (id: string, startedAt: string, resolvedAt: string | null, impact: VendorIncident['impact'] = 'minor'): VendorIncident => ({
+  id,
+  name: `Incident ${id}`,
+  status: resolvedAt ? 'resolved' : 'investigating',
+  impact,
+  createdAt: startedAt,
+  startedAt,
+  updatedAt: resolvedAt ?? startedAt,
+  resolvedAt,
+  url: `https://status.example.com/incidents/${id}`,
+  componentIds: [],
+  updates: [],
+});
+
+describe('historyForTool', () => {
+  const vendor = { name: 'Twilio', statusPageUrl: 'https://status.twilio.com' };
+
+  it('lists incidents in range newest first with total open minutes, skipping notices', () => {
+    const text = historyForTool(
+      vendor,
+      [
+        inc('old', '2026-10-01T00:00:00Z', '2026-10-01T01:00:00Z'),
+        inc('a', '2026-12-10T10:00:00Z', '2026-12-10T10:45:00Z', 'major'),
+        inc('b', '2026-12-17T11:30:00Z', null),
+        inc('notice', '2026-12-15T10:00:00Z', null, 'none'),
+        inc('maint', '2026-12-14T10:00:00Z', '2026-12-14T12:00:00Z', 'maintenance'),
+      ],
+      30,
+      now,
+    );
+    expect(text).toContain('2 incidents (1 minor, 1 major), open for 75 minutes in total');
+    expect(text.indexOf('Incident b')).toBeLessThan(text.indexOf('Incident a'));
+    expect(text).toContain('https://status.example.com/incidents/a');
+    expect(text).not.toContain('Incident old');
+    expect(text).not.toContain('notice');
+    expect(text).not.toContain('maint');
+  });
+
+  it('says plainly when nothing is recorded', () => {
+    expect(historyForTool(vendor, [], 7, now)).toContain('no incidents recorded');
+  });
+});
+
+describe('verdictForTool', () => {
+  it('puts the vendor link next to each finding', () => {
+    const f: Finding = {
+      kind: 'service', vendorId: 'twilio', vendorName: 'Twilio', incidentId: 'x', incidentName: 'SMS delays',
+      url: 'https://status.twilio.com/incidents/x', impact: 'major', status: 'investigating',
+      startedAt: '2026-12-17T11:50:00Z', resolvedAt: null, minutesBeforeAlert: 10, componentNames: ['SMS'], services: [{ id: 's1', name: 'Login', ownerTeam: null }],
+    };
+    const text = verdictForTool({ service: 'Login', at: '2026-12-17T12:00:00Z', verdict: 'likely-upstream', title: 'Likely upstream', headline: 'Twilio reports trouble.', findings: [f], vendorsChecked: ['Twilio'], staleVendors: [] });
+    expect(text).toContain('Verdict for service "Login"');
+    expect(text).toContain('https://status.twilio.com/incidents/x');
+  });
+});

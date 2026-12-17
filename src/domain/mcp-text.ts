@@ -1,0 +1,101 @@
+import type { Finding, Verdict } from './match';
+import { findingLine } from './summary';
+import { isIncident } from './statuspage';
+import type { VendorIncident } from './types';
+
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
+export const MAX_LOOKBACK_DAYS = 90;
+export const DEFAULT_RANGE_DAYS = 30;
+
+type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
+
+/**
+ * When the trouble started: an ISO 8601 time, a relative time such as "20m", "2h" or "1d"
+ * (that long ago), or empty for now. Limited to the last 90 days, as that is the history kept.
+ */
+export function parseSince(input: unknown, now: Date): Parsed<Date> {
+  const raw = typeof input === 'string' ? input.trim() : '';
+  if (!raw) return { ok: true, value: now };
+  const rel = /^(\d+)\s*(m|min|mins|minutes?|h|hrs?|hours?|d|days?)(\s+ago)?$/i.exec(raw);
+  let at: Date;
+  if (rel) {
+    const n = Number(rel[1]);
+    const unit = rel[2]!.toLowerCase()[0];
+    at = new Date(now.getTime() - n * (unit === 'm' ? MINUTE : unit === 'h' ? 60 * MINUTE : DAY));
+  } else {
+    at = new Date(raw);
+    if (Number.isNaN(at.getTime())) return { ok: false, error: `"${raw}" is not a time. Use an ISO 8601 time such as 2026-12-17T09:30:00Z, or a relative time such as 20m, 2h or 1d.` };
+  }
+  if (at.getTime() > now.getTime() + 5 * MINUTE) return { ok: false, error: 'The time is in the future.' };
+  if (now.getTime() - at.getTime() > MAX_LOOKBACK_DAYS * DAY) return { ok: false, error: `Only the last ${MAX_LOOKBACK_DAYS} days can be checked.` };
+  return { ok: true, value: at };
+}
+
+/** A look-back window in days: "7d", "30 days", "12" or empty (30). Capped at 90. */
+export function parseRangeDays(input: unknown): Parsed<number> {
+  if (input === undefined || input === null || input === '') return { ok: true, value: DEFAULT_RANGE_DAYS };
+  const raw = String(input).trim();
+  const m = /^(\d+)\s*(d|days?)?$/i.exec(raw);
+  if (!m) return { ok: false, error: `"${raw}" is not a range. Use a number of days such as 7d or 30d.` };
+  const days = Number(m[1]);
+  if (days < 1) return { ok: false, error: 'The range must be at least 1 day.' };
+  return { ok: true, value: Math.min(days, MAX_LOOKBACK_DAYS) };
+}
+
+export interface ToolVerdict {
+  /** The service asked about, or null for "any mapped service". */
+  service: string | null;
+  at: string;
+  verdict: Verdict;
+  title: string;
+  headline: string;
+  findings: Finding[];
+  vendorsChecked: string[];
+  staleVendors: string[];
+}
+
+/** The is_it_us answer for an MCP client. Every vendor claim carries the vendor's own link. */
+export function verdictForTool(v: ToolVerdict): string {
+  const scope = v.service ? `service "${v.service}"` : 'any of the team\'s mapped services';
+  const lines = [
+    `Verdict for ${scope} at ${v.at}: ${v.title}.`,
+    v.headline,
+    ...v.findings.slice(0, 8).map((f) => `- ${findingLine(f, v.at)}`),
+    `Vendors checked: ${v.vendorsChecked.join(', ') || 'none'}.`,
+  ];
+  if (v.findings.length > 8) lines.push(`${v.findings.length - 8} more vendor incidents overlap this time.`);
+  if (v.staleVendors.length) lines.push(`Live status was unavailable for ${v.staleVendors.join(', ')}; their last stored status was used.`);
+  lines.push(
+    'Rule: a vendor incident counts if it was open at that time, ended no more than 15 minutes before, or started up to 45 minutes after. Only vendors with components mapped to the team\'s services count.',
+  );
+  return lines.join('\n');
+}
+
+const minutesBetween = (from: string, to: string) => Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / MINUTE));
+
+/**
+ * A vendor's incidents that started in the last `days` days, newest first, with the total time
+ * they were open. Maintenance and impact-none notices are left out.
+ */
+export function historyForTool(vendor: { name: string; statusPageUrl: string }, incidents: readonly VendorIncident[], days: number, now: Date): string {
+  const since = now.getTime() - days * DAY;
+  const inRange = incidents
+    .filter((i) => isIncident(i) && i.impact !== 'maintenance' && Date.parse(i.startedAt) >= since)
+    .sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
+  const head = `${vendor.name}, last ${days} days (status page ${vendor.statusPageUrl}):`;
+  if (!inRange.length) return `${head} no incidents recorded. History covers what Is It Us? has stored since the vendor was added, plus the vendor's recent public history.`;
+  const nowIso = now.toISOString();
+  const rows = inRange.map((i) => ({ i, minutes: minutesBetween(i.startedAt, i.resolvedAt ?? nowIso) }));
+  const total = rows.reduce((n, r) => n + r.minutes, 0);
+  const byImpact = new Map<string, number>();
+  for (const { i } of rows) byImpact.set(i.impact, (byImpact.get(i.impact) ?? 0) + 1);
+  const impacts = [...byImpact].map(([k, n]) => `${n} ${k}`).join(', ');
+  return [
+    `${head} ${rows.length} incidents (${impacts}), open for ${total} minutes in total.`,
+    ...rows.slice(0, 25).map(({ i, minutes }) =>
+      `- ${i.startedAt} "${i.name}" (${i.impact} impact, ${i.resolvedAt ? `resolved after ${minutes} min` : `${i.status}, open ${minutes} min so far`}): ${i.url}`,
+    ),
+    ...(rows.length > 25 ? [`${rows.length - 25} older incidents not listed.`] : []),
+  ].join('\n');
+}
