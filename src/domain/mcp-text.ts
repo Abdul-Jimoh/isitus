@@ -166,3 +166,19 @@ export function statusWithoutIncident(rows: readonly CurrentStatus[], vendorsWit
       return `${r.name}'s status page says "${r.description}" right now but has no incident posted for it.${where} ${r.statusPageUrl}`;
     });
 }
+
+/**
+ * The watched vendor a name refers to: exact name or id first, then a unique name that starts
+ * with it, then a unique name containing it (3 or more characters). Ambiguous names match nothing.
+ */
+export function findVendor<V extends { id: string; name: string }>(vendors: readonly V[], query: string): V | null {
+  const q = query.trim().toLowerCase();
+  if (!q) return null;
+  const exact = vendors.find((v) => v.name.toLowerCase() === q || v.id === q);
+  if (exact) return exact;
+  const starts = vendors.filter((v) => v.name.toLowerCase().startsWith(q));
+  if (starts.length === 1) return starts[0]!;
+  if (q.length < 3) return null;
+  const contains = vendors.filter((v) => v.name.toLowerCase().includes(q));
+  return contains.length === 1 ? contains[0]! : null;
+}

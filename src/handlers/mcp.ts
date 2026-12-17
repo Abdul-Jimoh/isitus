@@ -1,5 +1,5 @@
 import { resolveServiceIds } from '../domain/incident';
-import { historyForTool, parseRangeDays, parseSince, statusWithoutIncident, verdictForTool } from '../domain/mcp-text';
+import { findVendor, historyForTool, parseRangeDays, parseSince, statusWithoutIncident, verdictForTool } from '../domain/mcp-text';
 import { assessIncident } from '../incident/assess';
 import { repo } from '../storage/repo';
 import { forgeFetch } from '../sync/forge';
@@ -75,13 +75,13 @@ async function currentStatus() {
 export async function vendorHistoryTool(payload: ToolPayload): Promise<string> {
   const range = parseRangeDays(payload.range);
   if (!range.ok) return range.error;
-  const name = text(payload.vendor).toLowerCase();
+  const name = text(payload.vendor);
   if (!name) return 'Name a vendor, for example Twilio.';
   const vendors = await repo.listVendors();
-  const vendor = vendors.find((v) => v.name.toLowerCase() === name || v.id === name) ?? vendors.find((v) => v.name.toLowerCase().includes(name));
+  const vendor = findVendor(vendors, name);
   if (!vendor) {
     return vendors.length
-      ? `"${text(payload.vendor)}" is not watched. Watched vendors: ${vendors.map((v) => v.name).sort().join(', ')}.`
+      ? `"${name}" does not match one watched vendor. Watched vendors: ${vendors.map((v) => v.name).sort().join(', ')}.`
       : 'No vendors are watched yet. An admin adds them on the Is It Us? settings page in Jira.';
   }
   return historyForTool(vendor, await repo.getIncidents(vendor.id), range.value, new Date());
