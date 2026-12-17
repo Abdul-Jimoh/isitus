@@ -9,12 +9,13 @@ export const VERDICT_TITLE = {
 const hhmm = (iso: string) => `${new Date(iso).toISOString().slice(11, 16)} UTC`;
 const day = (iso: string) => new Date(iso).toISOString().slice(0, 10);
 
-export function timing(f: Finding, alertAt: string): string {
+/** reference names the moment compared against: the incident's first alert, or the time an MCP client asked about. */
+export function timing(f: Finding, alertAt: string, reference = 'your first alert'): string {
   const m = f.minutesBeforeAlert;
   const when = day(f.startedAt) === day(alertAt) ? hhmm(f.startedAt) : `${day(f.startedAt)} ${hhmm(f.startedAt)}`;
-  if (m > 0) return `at ${when}, ${plural(m, 'minute')} before your first alert`;
-  if (m < 0) return `at ${when}, ${plural(-m, 'minute')} after your first alert`;
-  return `at ${when}, the same minute as your first alert`;
+  if (m > 0) return `at ${when}, ${plural(m, 'minute')} before ${reference}`;
+  if (m < 0) return `at ${when}, ${plural(-m, 'minute')} after ${reference}`;
+  return `at ${when}, the same minute as ${reference}`;
 }
 
 const plural = (n: number, word: string) => {
@@ -29,9 +30,9 @@ const serviceList = (f: Finding) =>
   f.services.map((s) => (s.ownerTeam ? `${s.name} (owned by ${s.ownerTeam})` : s.name)).join(', ');
 
 /** One line per finding; every line carries the vendor's own record link. */
-export function findingLine(f: Finding, alertAt: string): string {
+export function findingLine(f: Finding, alertAt: string, reference?: string): string {
   const state = f.resolvedAt ? `resolved ${hhmm(f.resolvedAt)}` : f.status;
-  const parts = [`${f.vendorName} reported "${f.incidentName}" (${f.impact} impact, ${state}) ${timing(f, alertAt)}.`];
+  const parts = [`${f.vendorName} reported "${f.incidentName}" (${f.impact} impact, ${state}) ${timing(f, alertAt, reference)}.`];
   if (f.kind === 'service') {
     parts.push(`Affected: ${serviceList(f)}${f.componentNames.length ? `, through ${f.componentNames.join(', ')}` : ''}.`);
   } else if (f.kind === 'vendor-wide') {

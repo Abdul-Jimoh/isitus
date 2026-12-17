@@ -85,5 +85,7 @@ describe('verdictForTool', () => {
     const text = verdictForTool({ service: 'Login', at: '2026-12-17T12:00:00Z', verdict: 'likely-upstream', title: 'Likely upstream', headline: 'Twilio reports trouble.', findings: [f], vendorsChecked: ['Twilio'], staleVendors: [] });
     expect(text).toContain('Verdict for service "Login"');
     expect(text).toContain('https://status.twilio.com/incidents/x');
+    expect(text).toContain('10 minutes before the time checked');
+    expect(text).not.toContain('alert');
   });
 });

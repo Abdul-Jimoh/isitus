@@ -61,7 +61,7 @@ export function verdictForTool(v: ToolVerdict): string {
   const lines = [
     `Verdict for ${scope} at ${v.at}: ${v.title}.`,
     v.headline,
-    ...v.findings.slice(0, 8).map((f) => `- ${findingLine(f, v.at)}`),
+    ...v.findings.slice(0, 8).map((f) => `- ${findingLine(f, v.at, 'the time checked')}`),
     `Vendors checked: ${v.vendorsChecked.join(', ') || 'none'}.`,
   ];
   if (v.findings.length > 8) lines.push(`${v.findings.length - 8} more vendor incidents overlap this time.`);
