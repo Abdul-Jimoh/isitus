@@ -64,7 +64,7 @@ describe('historyForTool', () => {
       30,
       now,
     );
-    expect(text).toContain('2 incidents (1 minor, 1 major). At least one incident was open for 1 h 15 min (75 minutes');
+    expect(text).toContain('2 incidents open during the period (1 minor, 1 major). At least one incident was open for 1 h 15 min (75 minutes');
     expect(text.indexOf('Incident b')).toBeLessThan(text.indexOf('Incident a'));
     expect(text).toContain('https://status.example.com/incidents/a');
     expect(text).not.toContain('Incident old');
@@ -76,6 +76,19 @@ describe('historyForTool', () => {
     const text = historyForTool(vendor, [inc('pst', '2026-12-17T13:49:00-08:00', null)], 7, new Date('2026-12-17T22:16:00Z'));
     expect(text).toContain('- 2026-12-17 21:49 UTC "Incident pst"');
     expect(text).toContain('open 27 min so far');
+  });
+
+  it('counts an incident that started before the window only from the window start', () => {
+    const text = historyForTool(vendor, [inc('long', '2026-12-01T00:00:00Z', '2026-12-11T12:00:00Z')], 7, now);
+    expect(text).toContain('1 incident open during the period');
+    expect(text).toContain('(1440 minutes,');
+    expect(text).toContain('resolved after 10 d 12 h');
+  });
+
+  it('treats a resolve time in the future as still open', () => {
+    const text = historyForTool(vendor, [inc('f', '2026-12-17T11:00:00Z', '2026-12-17T15:00:00Z')], 7, now);
+    expect(text).toContain('open 1 h so far');
+    expect(text).not.toContain('resolved after');
   });
 
   it('says plainly when nothing is recorded', () => {
@@ -94,7 +107,7 @@ describe('coveredMinutes', () => {
   it('never reports more time than the window in the history', () => {
     const many = Array.from({ length: 40 }, (_, k) => inc(String(k), '2026-11-20T00:00:00Z', null));
     const text = historyForTool({ name: 'Twilio', statusPageUrl: 'https://status.twilio.com' }, many, 30, now);
-    expect(text).toContain('40 incidents');
+    expect(text).toContain('40 incidents open during the period');
     expect(text).toMatch(/\((\d+) minutes, (100\.0|\d{1,2}\.\d)% of the period\)/);
   });
 });

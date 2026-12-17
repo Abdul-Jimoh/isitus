@@ -110,15 +110,18 @@ export const HISTORY_LIST_MAX = 100;
 export function historyForTool(vendor: { name: string; statusPageUrl: string }, incidents: readonly VendorIncident[], days: number, now: Date): string {
   const end = now.getTime();
   const since = end - days * DAY;
+  const resolvedBy = (i: VendorIncident) => (i.resolvedAt && Date.parse(i.resolvedAt) <= end ? Date.parse(i.resolvedAt) : null);
+  // Every incident open at any point in the window, including ones that started before it.
   const inRange = incidents
-    .filter((i) => isIncident(i) && i.impact !== 'maintenance' && Date.parse(i.startedAt) >= since)
+    .filter((i) => isIncident(i) && i.impact !== 'maintenance' && Date.parse(i.startedAt) < end && (resolvedBy(i) ?? end) > since)
     .sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
   const head = `${vendor.name}, last ${days} days (status page ${vendor.statusPageUrl}):`;
   if (!inRange.length) return `${head} no incidents recorded. History covers what Is It Us? has stored since the vendor was added, plus the vendor's recent public history.`;
   const rows = inRange.map((i) => {
-    const from = Date.parse(i.startedAt);
-    const to = Math.min(i.resolvedAt ? Date.parse(i.resolvedAt) : end, end);
-    return { i, from, to, minutes: minutesBetween(from, to) };
+    const started = Date.parse(i.startedAt);
+    const resolved = resolvedBy(i);
+    // The duration shown is the incident's own; the window total clips it to the period.
+    return { i, from: Math.max(started, since), to: resolved ?? end, resolved, minutes: minutesBetween(started, resolved ?? end) };
   });
   const covered = coveredMinutes(rows.map((r) => [r.from, r.to]));
   const share = ((covered / (days * 24 * 60)) * 100).toFixed(1);
@@ -126,10 +129,10 @@ export function historyForTool(vendor: { name: string; statusPageUrl: string }, 
   for (const { i } of rows) byImpact.set(i.impact, (byImpact.get(i.impact) ?? 0) + 1);
   const impacts = [...byImpact].map(([k, n]) => `${n} ${k}`).join(', ');
   return [
-    `${head} ${rows.length} incidents (${impacts}). At least one incident was open for ${duration(covered)} (${covered} minutes, ${share}% of the period); overlapping incidents are counted once.`,
+    `${head} ${rows.length} ${rows.length === 1 ? 'incident' : 'incidents'} open during the period (${impacts}). At least one incident was open for ${duration(covered)} (${covered} minutes, ${share}% of the period); overlapping incidents are counted once.`,
     'Most incidents affect only some components or regions, so this is time with a reported problem somewhere, not time your service was down.',
-    ...rows.slice(0, HISTORY_LIST_MAX).map(({ i, minutes }) =>
-      `- ${new Date(i.startedAt).toISOString().slice(0, 16).replace('T', ' ')} UTC "${i.name}" (${i.impact}, ${i.resolvedAt ? `resolved after ${duration(minutes)}` : `${i.status}, open ${duration(minutes)} so far`}): ${i.url}`,
+    ...rows.slice(0, HISTORY_LIST_MAX).map(({ i, minutes, resolved }) =>
+      `- ${new Date(i.startedAt).toISOString().slice(0, 16).replace('T', ' ')} UTC "${i.name}" (${i.impact}, ${resolved !== null ? `resolved after ${duration(minutes)}` : `${i.status === 'resolved' ? 'open' : i.status}, open ${duration(minutes)} so far`}): ${i.url}`,
     ),
     ...(rows.length > HISTORY_LIST_MAX ? [`${rows.length - HISTORY_LIST_MAX} older incidents not listed; ask for a shorter range to see them.`] : []),
   ].join('\n');
