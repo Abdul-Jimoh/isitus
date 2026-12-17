@@ -4,6 +4,7 @@ import { findAffectedServicesField, toServiceRefs } from '../jira/services';
 import { repo, type StoredVerdict } from '../storage/repo';
 import { forgeFetch } from '../sync/forge';
 import { assessIncident } from './assess';
+import { lastPostedVerdict, shouldPost, type CommentMode } from './posting';
 
 interface IssueFields {
   issuetype?: { name?: string };
@@ -14,14 +15,16 @@ interface IssueFields {
 export type CheckOutcome =
   | { kind: 'not-found' }
   | { kind: 'not-incident'; issueKey: string; issueType: string | null }
+  | { kind: 'already-handled'; issueKey: string }
   | { kind: 'checked'; verdict: StoredVerdict; changed: boolean; commented: boolean };
 
 /**
  * Checks one Jira incident against the watched vendors and stores the verdict.
- * comment: 'always' posts the verdict; 'if-changed' posts only when the verdict differs from the
- * stored one; 'never' only stores it.
+ * comment: 'first' posts once per work item, guarded by an atomic claim so a repeated event
+ * cannot post twice; 'if-changed' posts when the verdict differs from the last one posted;
+ * 'never' only stores it and keeps the record of what was posted.
  */
-export async function checkIssue(issueIdOrKey: string, comment: 'always' | 'if-changed' | 'never'): Promise<CheckOutcome> {
+export async function checkIssue(issueIdOrKey: string, comment: CommentMode): Promise<CheckOutcome> {
   const fieldId = await findAffectedServicesField();
   const fields = ['issuetype', 'created', ...(fieldId ? [fieldId] : [])].join(',');
   const res = await api.asApp().requestJira(route`/rest/api/3/issue/${issueIdOrKey}?fields=${fields}`, {
@@ -35,15 +38,22 @@ export async function checkIssue(issueIdOrKey: string, comment: 'always' | 'if-c
   const typeName = issue.fields.issuetype?.name ?? null;
   if (!isIncidentType(typeName)) return { kind: 'not-incident', issueKey: issue.key, issueType: typeName };
 
+  if (comment === 'first' && !(await repo.claimFirstComment(issue.id))) {
+    console.log('incident: first comment already claimed', issue.key);
+    return { kind: 'already-handled', issueKey: issue.key };
+  }
+
   const previous = await repo.getVerdict(issue.id);
+  const lastPosted = lastPostedVerdict(previous);
   const openedAt = issue.fields.created ? new Date(issue.fields.created).toISOString() : new Date().toISOString();
   const affected = fieldId ? toServiceRefs(issue.fields[fieldId]) : [];
   const a = await assessIncident({ fetch: forgeFetch, store: repo }, { openedAt, affected });
-  const changed = previous?.verdict !== a.result.verdict;
+  const changed = lastPosted !== a.result.verdict;
 
   let commentId = previous?.commentId ?? null;
+  let postedVerdict = lastPosted;
   let commented = false;
-  if (comment === 'always' || (comment === 'if-changed' && changed)) {
+  if (shouldPost(comment, lastPosted, a.result.verdict)) {
     const post = await api.asApp().requestJira(route`/rest/api/3/issue/${issue.id}/comment`, {
       method: 'POST',
       headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
@@ -51,6 +61,7 @@ export async function checkIssue(issueIdOrKey: string, comment: 'always' | 'if-c
     });
     if (post.ok) {
       commentId = ((await post.json()) as { id?: string }).id ?? null;
+      postedVerdict = a.result.verdict;
       commented = true;
     } else {
       console.warn('incident: comment failed', issue.key, post.status, (await post.text()).slice(0, 300));
@@ -69,6 +80,7 @@ export async function checkIssue(issueIdOrKey: string, comment: 'always' | 'if-c
     vendorsChecked: a.vendorNames,
     staleVendors: a.staleVendors,
     commentId,
+    postedVerdict,
   };
   await repo.saveVerdict(verdict);
   console.log(

@@ -1,5 +1,4 @@
 import { checkIssue } from '../incident/run';
-import { repo } from '../storage/repo';
 
 interface IssueEvent {
   issue?: { id?: string };
@@ -12,6 +11,5 @@ interface IssueEvent {
 export async function onIssueCreated(event: IssueEvent) {
   const issueId = event.issue?.id;
   if (!issueId) return;
-  if (await repo.getVerdict(issueId)) return; // already handled (events can be delivered twice)
-  await checkIssue(issueId, 'always');
+  await checkIssue(issueId, 'first'); // claims the work item first, so a repeated event posts nothing
 }

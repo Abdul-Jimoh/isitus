@@ -31,7 +31,7 @@ export async function isItUsAction(payload: ActionPayload): Promise<string> {
   const stored = await repo.getVerdict(issue.id);
   if (stored && Date.now() - Date.parse(stored.checkedAt) < FRESH_MS) return verdictForAgent(stored);
   const r = await checkIssue(issue.id, 'never');
-  if (r.kind === 'not-found') return `${key} could not be read.`;
+  if (r.kind === 'not-found' || r.kind === 'already-handled') return `${key} could not be read.`;
   if (r.kind === 'not-incident') return `${key} is a ${r.issueType ?? 'work item'}, not an incident. Is It Us? checks incidents only.`;
   return verdictForAgent(r.verdict);
 }

@@ -35,12 +35,12 @@ resolver.define('checkNow', async ({ context }): Promise<PanelResult> => {
     if (!issueId || !(await userCanSee(issueId))) return { ok: false, error: 'This work item is not available.' };
     if (!(await userCanComment(issueId))) return { ok: false, error: 'You need permission to comment on this work item to check again.' };
     const r = await checkIssue(issueId, 'if-changed');
-    if (r.kind === 'not-found') return { ok: false, error: 'This work item is not available.' };
+    if (r.kind === 'not-found' || r.kind === 'already-handled') return { ok: false, error: 'This work item is not available.' };
     if (r.kind === 'not-incident') return { ok: true, verdict: null, note: `Is It Us? checks incidents only; this is a ${r.issueType ?? 'work item'}.` };
     return {
       ok: true,
       verdict: r.verdict,
-      note: r.commented ? 'The verdict changed, so a new comment was posted.' : 'Checked again; the verdict is unchanged.',
+      note: r.commented ? 'The verdict changed, so a new comment was posted.' : 'Checked again; the verdict matches the last comment.',
     };
   } catch (e) {
     return fail(e);

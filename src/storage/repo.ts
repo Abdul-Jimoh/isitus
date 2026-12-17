@@ -3,6 +3,7 @@ import type { ComponentMapping, Service, Vendor, VendorIncident, VendorSummary }
 import type { Finding, Verdict } from '../domain/match';
 import type { PollReport } from '../sync/poll';
 import { writeIfChanged } from './write-if-changed';
+import { claimOnce } from './claim';
 
 const K = {
   vendor: (id: string) => `vendor:${id}`,
@@ -15,6 +16,7 @@ const K = {
   connection: 'graph:connection',
   pollReport: 'poll:last',
   verdict: (issueId: string) => `verdict:${issueId}`,
+  firstComment: (issueId: string) => `posted:${issueId}`,
 };
 
 /** The verdict posted on one Jira incident; read by the issue panel and the history page. */
@@ -30,6 +32,8 @@ export interface StoredVerdict {
   vendorsChecked: string[];
   staleVendors: string[];
   commentId: string | null;
+  /** The verdict in the last comment posted; null when none was posted. Missing on older records. */
+  postedVerdict?: Verdict | null;
 }
 
 export interface GraphConnection {
@@ -109,4 +113,11 @@ export const repo = {
   getVerdict: (issueId: string) => kvs.get<StoredVerdict>(K.verdict(issueId)),
   saveVerdict: (v: StoredVerdict) => kvs.set(K.verdict(v.issueId), v),
   listVerdicts: () => listByPrefix<StoredVerdict>('verdict:'),
+  /** True for exactly one caller per work item: the one allowed to post the first comment. */
+  claimFirstComment: (issueId: string) =>
+    claimOnce(
+      { set: (k, v, o) => kvs.set(k, v, o), get: (k) => kvs.get(k) },
+      K.firstComment(issueId),
+      new Date().toISOString(),
+    ),
 };
