@@ -1,7 +1,7 @@
 import { kvs, WhereConditions } from '@forge/kvs';
 import type { ComponentMapping, Service, Vendor, VendorIncident, VendorSummary } from '../domain/types';
 import type { Finding, Verdict } from '../domain/match';
-import type { PollReport } from '../sync/poll';
+import { pollResultsForStorage, type PollReport } from '../sync/poll';
 import { writeIfChanged } from './write-if-changed';
 import { claimOnce } from './claim';
 
@@ -117,9 +117,8 @@ export const repo = {
   },
   /** Writes the per-vendor results only when they changed; the poll times are a small separate write. */
   async savePollReport(r: PollReport): Promise<void> {
-    const { startedAt, finishedAt, ...results } = r;
-    await setIfChanged(K.pollReport, { startedAt: '', finishedAt: '', ...results });
-    await kvs.set<PollTimes>(K.pollAt, { startedAt, finishedAt });
+    await setIfChanged(K.pollReport, pollResultsForStorage(r));
+    await kvs.set<PollTimes>(K.pollAt, { startedAt: r.startedAt, finishedAt: r.finishedAt });
   },
 
   getVerdict: (issueId: string) => kvs.get<StoredVerdict>(K.verdict(issueId)),

@@ -54,6 +54,19 @@ export interface PollReport {
   vendors: VendorPollResult[];
 }
 
+/**
+ * The poll results in a form that only changes when the results do: times blanked (they are
+ * stored separately) and vendors sorted, since the parallel workers finish in any order.
+ */
+export function pollResultsForStorage(r: PollReport): PollReport {
+  return {
+    ...r,
+    startedAt: '',
+    finishedAt: '',
+    vendors: [...r.vendors].sort((a, b) => a.vendorId.localeCompare(b.vendorId)),
+  };
+}
+
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** Sends objects in batches; a batch with rejections is retried once without the rejected objects. */
