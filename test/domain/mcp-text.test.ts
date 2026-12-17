@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coveredMinutes, duration, historyForTool, parseRangeDays, parseSince, verdictForTool } from '../../src/domain/mcp-text';
+import { coveredMinutes, duration, statusWithoutIncident, historyForTool, parseRangeDays, parseSince, verdictForTool } from '../../src/domain/mcp-text';
 import type { Finding } from '../../src/domain/match';
 import type { VendorIncident } from '../../src/domain/types';
 
@@ -111,5 +111,29 @@ describe('verdictForTool', () => {
     expect(text).toContain('https://status.twilio.com/incidents/x');
     expect(text).toContain('10 minutes before the time checked');
     expect(text).not.toContain('alert');
+  });
+});
+
+describe('statusWithoutIncident', () => {
+  const comp = (id: string, name: string, status: 'operational' | 'partial_outage') => ({ id, name, status, groupId: null, isGroup: false, position: 0 });
+  const cf = {
+    name: 'Cloudflare',
+    statusPageUrl: 'https://www.cloudflarestatus.com',
+    indicator: 'minor' as const,
+    description: 'Minor Service Outage',
+    components: [comp('a', 'Lagos, Nigeria - (LOS)', 'partial_outage'), comp('b', 'CDN', 'operational')],
+    mappedIds: new Set<string>(),
+  };
+
+  it('mentions a vendor showing trouble with no matching incident, naming degraded components', () => {
+    const [note] = statusWithoutIncident([cf], new Set());
+    expect(note).toContain('Cloudflare\'s status page says "Minor Service Outage" right now but has no incident posted');
+    expect(note).toContain('none mapped to your services): Lagos, Nigeria - (LOS)');
+  });
+
+  it('says when a degraded component is mapped, and stays quiet for healthy vendors or ones already in the findings', () => {
+    expect(statusWithoutIncident([{ ...cf, mappedIds: new Set(['a']) }], new Set())[0]).toContain('mapped to your services: Lagos');
+    expect(statusWithoutIncident([{ ...cf, indicator: 'none' }], new Set())).toEqual([]);
+    expect(statusWithoutIncident([cf], new Set(['Cloudflare']))).toEqual([]);
   });
 });

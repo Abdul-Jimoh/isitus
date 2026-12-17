@@ -1,7 +1,8 @@
 import type { Finding, Verdict } from './match';
 import { findingLine } from './summary';
 import { isIncident } from './statuspage';
-import type { VendorIncident } from './types';
+import type { Indicator, VendorComponent, VendorIncident } from './types';
+import { leafComponents } from './statuspage';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -131,4 +132,33 @@ export function historyForTool(vendor: { name: string; statusPageUrl: string }, 
     ),
     ...(rows.length > HISTORY_LIST_MAX ? [`${rows.length - HISTORY_LIST_MAX} older incidents not listed; ask for a shorter range to see them.`] : []),
   ].join('\n');
+}
+
+export interface CurrentStatus {
+  name: string;
+  statusPageUrl: string;
+  indicator: Indicator;
+  description: string;
+  components: VendorComponent[];
+  /** Ids of components the team mapped to a service. */
+  mappedIds: ReadonlySet<string>;
+}
+
+/**
+ * Vendors whose status page shows trouble right now with no incident among the findings: a vendor
+ * can mark components degraded without opening an incident, which the incident match cannot see.
+ */
+export function statusWithoutIncident(rows: readonly CurrentStatus[], vendorsWithFindings: ReadonlySet<string>): string[] {
+  return rows
+    .filter((r) => r.indicator !== 'none' && r.indicator !== 'unknown' && r.indicator !== 'maintenance' && !vendorsWithFindings.has(r.name))
+    .map((r) => {
+      const degraded = leafComponents(r.components).filter((c) => c.status !== 'operational' && c.status !== 'under_maintenance' && c.status !== 'unknown');
+      const mapped = degraded.filter((c) => r.mappedIds.has(c.id)).map((c) => c.name);
+      const where = mapped.length
+        ? ` Degraded components mapped to your services: ${mapped.slice(0, 6).join(', ')}.`
+        : degraded.length
+          ? ` Degraded components (none mapped to your services): ${degraded.slice(0, 6).map((c) => c.name).join(', ')}${degraded.length > 6 ? ` and ${degraded.length - 6} more` : ''}.`
+          : '';
+      return `${r.name}'s status page says "${r.description}" right now but has no incident posted for it.${where} ${r.statusPageUrl}`;
+    });
 }

@@ -1,5 +1,5 @@
 import { resolveServiceIds } from '../domain/incident';
-import { historyForTool, parseRangeDays, parseSince, verdictForTool } from '../domain/mcp-text';
+import { historyForTool, parseRangeDays, parseSince, statusWithoutIncident, verdictForTool } from '../domain/mcp-text';
 import { assessIncident } from '../incident/assess';
 import { repo } from '../storage/repo';
 import { forgeFetch } from '../sync/forge';
@@ -36,7 +36,7 @@ export async function isItUsTool(payload: ToolPayload): Promise<string> {
   const at = since.value.toISOString();
   const a = await assessIncident({ fetch: forgeFetch, store: repo }, { openedAt: at, affected: service ? [{ id: '', name: service }] : [] });
   if (!a.vendorNames.length && !a.staleVendors.length) return 'No vendors are watched yet. An admin adds them on the Is It Us? settings page in Jira.';
-  return verdictForTool({
+  const answer = verdictForTool({
     service: service || null,
     at,
     verdict: a.result.verdict,
@@ -46,6 +46,29 @@ export async function isItUsTool(payload: ToolPayload): Promise<string> {
     vendorsChecked: a.vendorNames,
     staleVendors: a.staleVendors,
   });
+  // Component status only describes the present, so it is mentioned only for recent times.
+  if (now.getTime() - since.value.getTime() > 60 * 60_000) return answer;
+  const notes = statusWithoutIncident(await currentStatus(), new Set(a.result.findings.map((f) => f.vendorName)));
+  return notes.length ? `${answer}\nAlso right now:\n${notes.map((n) => `- ${n}`).join('\n')}` : answer;
+}
+
+async function currentStatus() {
+  const vendors = await repo.listVendors();
+  const rows = await Promise.all(
+    vendors.map(async (v) => {
+      const [cached, mapping] = await Promise.all([repo.getSummary(v.id), repo.getMapping(v.id)]);
+      if (!cached) return null;
+      return {
+        name: v.name,
+        statusPageUrl: v.statusPageUrl,
+        indicator: cached.summary.indicator,
+        description: cached.summary.description,
+        components: cached.summary.components,
+        mappedIds: new Set(Object.entries(mapping).filter(([, ids]) => ids.length).map(([cid]) => cid)),
+      };
+    }),
+  );
+  return rows.filter((r) => r !== null);
 }
 
 /** vendor_incident_history(vendor, range): a vendor's incidents over the last N days. */
