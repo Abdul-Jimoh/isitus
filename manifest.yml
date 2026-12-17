@@ -27,6 +27,13 @@ modules:
         - is-it-us
         - vendor-status
         - add-incident-note
+  rovo:mcp:
+    - key: isitus-mcp
+      name: Is It Us? vendor status
+      tools:
+        - is_it_us
+        - vendor_status
+        - vendor_incident_history
   action:
     - key: is-it-us
       name: Check whether an incident is caused by a vendor
@@ -66,6 +73,49 @@ modules:
           type: string
           required: true
           description: The text of the note.
+    - key: is_it_us
+      name: Is a vendor outage behind this
+      function: mcp-is-it-us
+      actionVerb: GET
+      description: Before debugging an error or timeout, checks whether a vendor such as Twilio or Cloudflare reported an incident affecting the named service around that time. Returns Likely upstream, Partial or No vendor issue with status page links.
+      inputs:
+        service:
+          title: Service
+          type: string
+          required: false
+          description: The team's service name as set up in Is It Us?, for example "Login". Leave empty to check all mapped services.
+        since:
+          title: Since
+          type: string
+          required: false
+          description: When the trouble started, as an ISO 8601 time or a relative time such as 20m, 2h or 1d. Leave empty for now. At most 90 days back.
+    - key: vendor_status
+      name: Current status of watched vendors
+      function: action-vendor-status
+      actionVerb: GET
+      description: Returns each watched vendor's current status page summary and open incidents with links, optionally for one vendor.
+      inputs:
+        vendor:
+          title: Vendor
+          type: string
+          required: false
+          description: A vendor name such as Twilio. Leave empty for all watched vendors.
+    - key: vendor_incident_history
+      name: A vendor's incident history
+      function: mcp-history
+      actionVerb: GET
+      description: Lists a watched vendor's incidents over the last N days, newest first, with impact, how long each was open, total minutes and status page links. Useful for vendor reviews and SLA claims.
+      inputs:
+        vendor:
+          title: Vendor
+          type: string
+          required: true
+          description: A watched vendor's name, for example Twilio.
+        range:
+          title: Range
+          type: string
+          required: false
+          description: How many days back, such as 7d or 30d. Default 30, at most 90.
   graph:connector:
     - key: isitus-connector
       name: Is It Us? vendor status
@@ -118,6 +168,10 @@ modules:
       handler: index.vendorStatusAction
     - key: action-add-note
       handler: index.addIncidentNoteAction
+    - key: mcp-is-it-us
+      handler: index.isItUsTool
+    - key: mcp-history
+      handler: index.vendorHistoryTool
 resources:
   - key: admin-ui
     path: src/frontend/admin.tsx
@@ -150,6 +204,13 @@ permissions:
         - address: status.zapier.com
         - address: www.dockerstatus.com
 app:
+  rovo:
+    tag: isitus
+    description: Checks whether trouble on a service is a vendor outage, from vendor status pages
+    keywords:
+      - vendor-status
+      - incidents
+      - outages
   runtime:
     name: nodejs24.x
     memoryMB: 256
