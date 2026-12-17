@@ -72,30 +72,63 @@ export function verdictForTool(v: ToolVerdict): string {
   return lines.join('\n');
 }
 
-const minutesBetween = (from: string, to: string) => Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / MINUTE));
+const minutesBetween = (from: number, to: number) => Math.max(0, Math.round((to - from) / MINUTE));
+
+/** "45 min", "4 h 20 min", "3 d 7 h". */
+export function duration(minutes: number): string {
+  if (minutes < 60) return `${minutes} min`;
+  const h = Math.floor(minutes / 60);
+  if (h < 48) return minutes % 60 ? `${h} h ${minutes % 60} min` : `${h} h`;
+  return `${Math.floor(h / 24)} d ${h % 24} h`;
+}
+
+/** Minutes covered by at least one interval: overlapping incidents count once. */
+export function coveredMinutes(intervals: readonly [number, number][]): number {
+  const sorted = intervals.filter(([a, b]) => b > a).sort((x, y) => x[0] - y[0]);
+  let total = 0;
+  let cur: [number, number] | null = null;
+  for (const [a, b] of sorted) {
+    if (cur && a <= cur[1]) cur[1] = Math.max(cur[1], b);
+    else {
+      if (cur) total += cur[1] - cur[0];
+      cur = [a, b];
+    }
+  }
+  if (cur) total += cur[1] - cur[0];
+  return Math.round(total / MINUTE);
+}
+
+export const HISTORY_LIST_MAX = 100;
 
 /**
- * A vendor's incidents that started in the last `days` days, newest first, with the total time
- * they were open. Maintenance and impact-none notices are left out.
+ * A vendor's incidents that started in the last `days` days, newest first. The headline figure is
+ * the time at least one incident was open inside the window (overlaps counted once), which is what
+ * a vendor review or SLA claim needs. Maintenance and impact-none notices are left out.
  */
 export function historyForTool(vendor: { name: string; statusPageUrl: string }, incidents: readonly VendorIncident[], days: number, now: Date): string {
-  const since = now.getTime() - days * DAY;
+  const end = now.getTime();
+  const since = end - days * DAY;
   const inRange = incidents
     .filter((i) => isIncident(i) && i.impact !== 'maintenance' && Date.parse(i.startedAt) >= since)
     .sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
   const head = `${vendor.name}, last ${days} days (status page ${vendor.statusPageUrl}):`;
   if (!inRange.length) return `${head} no incidents recorded. History covers what Is It Us? has stored since the vendor was added, plus the vendor's recent public history.`;
-  const nowIso = now.toISOString();
-  const rows = inRange.map((i) => ({ i, minutes: minutesBetween(i.startedAt, i.resolvedAt ?? nowIso) }));
-  const total = rows.reduce((n, r) => n + r.minutes, 0);
+  const rows = inRange.map((i) => {
+    const from = Date.parse(i.startedAt);
+    const to = Math.min(i.resolvedAt ? Date.parse(i.resolvedAt) : end, end);
+    return { i, from, to, minutes: minutesBetween(from, to) };
+  });
+  const covered = coveredMinutes(rows.map((r) => [r.from, r.to]));
+  const share = ((covered / (days * 24 * 60)) * 100).toFixed(1);
   const byImpact = new Map<string, number>();
   for (const { i } of rows) byImpact.set(i.impact, (byImpact.get(i.impact) ?? 0) + 1);
   const impacts = [...byImpact].map(([k, n]) => `${n} ${k}`).join(', ');
   return [
-    `${head} ${rows.length} incidents (${impacts}), open for ${total} minutes in total.`,
-    ...rows.slice(0, 25).map(({ i, minutes }) =>
-      `- ${i.startedAt} "${i.name}" (${i.impact} impact, ${i.resolvedAt ? `resolved after ${minutes} min` : `${i.status}, open ${minutes} min so far`}): ${i.url}`,
+    `${head} ${rows.length} incidents (${impacts}). At least one incident was open for ${duration(covered)} (${covered} minutes, ${share}% of the period); overlapping incidents are counted once.`,
+    'Most incidents affect only some components or regions, so this is time with a reported problem somewhere, not time your service was down.',
+    ...rows.slice(0, HISTORY_LIST_MAX).map(({ i, minutes }) =>
+      `- ${i.startedAt.slice(0, 16).replace('T', ' ')} UTC "${i.name}" (${i.impact}, ${i.resolvedAt ? `resolved after ${duration(minutes)}` : `${i.status}, open ${duration(minutes)} so far`}): ${i.url}`,
     ),
-    ...(rows.length > 25 ? [`${rows.length - 25} older incidents not listed.`] : []),
+    ...(rows.length > HISTORY_LIST_MAX ? [`${rows.length - HISTORY_LIST_MAX} older incidents not listed; ask for a shorter range to see them.`] : []),
   ].join('\n');
 }

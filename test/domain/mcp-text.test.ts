@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { historyForTool, parseRangeDays, parseSince, verdictForTool } from '../../src/domain/mcp-text';
+import { coveredMinutes, duration, historyForTool, parseRangeDays, parseSince, verdictForTool } from '../../src/domain/mcp-text';
 import type { Finding } from '../../src/domain/match';
 import type { VendorIncident } from '../../src/domain/types';
 
@@ -62,7 +62,7 @@ describe('historyForTool', () => {
       30,
       now,
     );
-    expect(text).toContain('2 incidents (1 minor, 1 major), open for 75 minutes in total');
+    expect(text).toContain('2 incidents (1 minor, 1 major). At least one incident was open for 1 h 15 min (75 minutes');
     expect(text.indexOf('Incident b')).toBeLessThan(text.indexOf('Incident a'));
     expect(text).toContain('https://status.example.com/incidents/a');
     expect(text).not.toContain('Incident old');
@@ -72,6 +72,30 @@ describe('historyForTool', () => {
 
   it('says plainly when nothing is recorded', () => {
     expect(historyForTool(vendor, [], 7, now)).toContain('no incidents recorded');
+  });
+});
+
+describe('coveredMinutes', () => {
+  const t = (h: number) => Date.parse('2026-12-17T00:00:00Z') + h * 3600_000;
+  it('counts overlapping incidents once', () => {
+    expect(coveredMinutes([[t(0), t(2)], [t(1), t(3)], [t(5), t(6)]])).toBe(240);
+    expect(coveredMinutes([[t(0), t(10)], [t(2), t(3)]])).toBe(600);
+    expect(coveredMinutes([])).toBe(0);
+  });
+
+  it('never reports more time than the window in the history', () => {
+    const many = Array.from({ length: 40 }, (_, k) => inc(String(k), '2026-11-20T00:00:00Z', null));
+    const text = historyForTool({ name: 'Twilio', statusPageUrl: 'https://status.twilio.com' }, many, 30, now);
+    expect(text).toContain('40 incidents');
+    expect(text).toMatch(/\((\d+) minutes, (100\.0|\d{1,2}\.\d)% of the period\)/);
+  });
+});
+
+describe('duration', () => {
+  it('reads naturally', () => {
+    expect(duration(45)).toBe('45 min');
+    expect(duration(260)).toBe('4 h 20 min');
+    expect(duration(4740)).toBe('3 d 7 h');
   });
 });
 
