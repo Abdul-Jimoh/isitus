@@ -70,6 +70,12 @@ describe('historyForTool', () => {
     expect(text).not.toContain('maint');
   });
 
+  it('prints start times in UTC when the vendor sends a local offset', () => {
+    const text = historyForTool(vendor, [inc('pst', '2026-12-17T13:49:00-08:00', null)], 7, new Date('2026-12-17T22:16:00Z'));
+    expect(text).toContain('- 2026-12-17 21:49 UTC "Incident pst"');
+    expect(text).toContain('open 27 min so far');
+  });
+
   it('says plainly when nothing is recorded', () => {
     expect(historyForTool(vendor, [], 7, now)).toContain('no incidents recorded');
   });

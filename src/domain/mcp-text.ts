@@ -128,7 +128,7 @@ export function historyForTool(vendor: { name: string; statusPageUrl: string }, 
     `${head} ${rows.length} incidents (${impacts}). At least one incident was open for ${duration(covered)} (${covered} minutes, ${share}% of the period); overlapping incidents are counted once.`,
     'Most incidents affect only some components or regions, so this is time with a reported problem somewhere, not time your service was down.',
     ...rows.slice(0, HISTORY_LIST_MAX).map(({ i, minutes }) =>
-      `- ${i.startedAt.slice(0, 16).replace('T', ' ')} UTC "${i.name}" (${i.impact}, ${i.resolvedAt ? `resolved after ${duration(minutes)}` : `${i.status}, open ${duration(minutes)} so far`}): ${i.url}`,
+      `- ${new Date(i.startedAt).toISOString().slice(0, 16).replace('T', ' ')} UTC "${i.name}" (${i.impact}, ${i.resolvedAt ? `resolved after ${duration(minutes)}` : `${i.status}, open ${duration(minutes)} so far`}): ${i.url}`,
     ),
     ...(rows.length > HISTORY_LIST_MAX ? [`${rows.length - HISTORY_LIST_MAX} older incidents not listed; ask for a shorter range to see them.`] : []),
   ].join('\n');
