@@ -18,6 +18,8 @@ describe('parseSince', () => {
     expect(parseSince('yesterday-ish', now).ok).toBe(false);
     expect(parseSince('2026-12-18T12:00:00Z', now).ok).toBe(false);
     expect(parseSince('91d', now).ok).toBe(false);
+    expect(parseSince('200000000d', now)).toEqual({ ok: false, error: 'Only the last 90 days can be checked.' });
+    expect(parseSince('5', now)).toMatchObject({ ok: false, error: expect.stringContaining('is not a time') });
   });
 });
 

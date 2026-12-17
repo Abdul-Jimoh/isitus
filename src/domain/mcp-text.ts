@@ -25,9 +25,10 @@ export function parseSince(input: unknown, now: Date): Parsed<Date> {
     const unit = rel[2]!.toLowerCase()[0];
     at = new Date(now.getTime() - n * (unit === 'm' ? MINUTE : unit === 'h' ? 60 * MINUTE : DAY));
   } else {
-    at = new Date(raw);
+    at = /^\d+$/.test(raw) ? new Date(NaN) : new Date(raw);
     if (Number.isNaN(at.getTime())) return { ok: false, error: `"${raw}" is not a time. Use an ISO 8601 time such as 2026-12-17T09:30:00Z, or a relative time such as 20m, 2h or 1d.` };
   }
+  if (Number.isNaN(at.getTime()) || now.getTime() - at.getTime() > MAX_LOOKBACK_DAYS * DAY) return { ok: false, error: `Only the last ${MAX_LOOKBACK_DAYS} days can be checked.` };
   if (at.getTime() > now.getTime() + 5 * MINUTE) return { ok: false, error: 'The time is in the future.' };
   if (now.getTime() - at.getTime() > MAX_LOOKBACK_DAYS * DAY) return { ok: false, error: `Only the last ${MAX_LOOKBACK_DAYS} days can be checked.` };
   return { ok: true, value: at };
