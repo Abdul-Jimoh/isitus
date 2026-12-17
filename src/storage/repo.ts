@@ -15,6 +15,7 @@ const K = {
   sent: (vendorId: string) => `graphsent:${vendorId}`,
   connection: 'graph:connection',
   pollReport: 'poll:last',
+  pollAt: 'poll:at',
   verdict: (issueId: string) => `verdict:${issueId}`,
   firstComment: (issueId: string) => `posted:${issueId}`,
 };
@@ -35,6 +36,8 @@ export interface StoredVerdict {
   /** The verdict in the last comment posted; null when none was posted. Missing on older records. */
   postedVerdict?: Verdict | null;
 }
+
+type PollTimes = Pick<PollReport, 'startedAt' | 'finishedAt'>;
 
 export interface GraphConnection {
   connectionId: string;
@@ -107,8 +110,17 @@ export const repo = {
   saveConnection: (c: GraphConnection) => kvs.set(K.connection, c),
   deleteConnection: () => kvs.delete(K.connection),
 
-  getPollReport: () => kvs.get<PollReport>(K.pollReport),
-  savePollReport: (r: PollReport) => kvs.set(K.pollReport, r),
+  /** The last poll's results, with its times taken from the small poll:at key. */
+  async getPollReport(): Promise<PollReport | undefined> {
+    const [r, at] = await Promise.all([kvs.get<PollReport>(K.pollReport), kvs.get<PollTimes>(K.pollAt)]);
+    return r ? { ...r, ...(at ?? {}) } : undefined;
+  },
+  /** Writes the per-vendor results only when they changed; the poll times are a small separate write. */
+  async savePollReport(r: PollReport): Promise<void> {
+    const { startedAt, finishedAt, ...results } = r;
+    await setIfChanged(K.pollReport, { startedAt: '', finishedAt: '', ...results });
+    await kvs.set<PollTimes>(K.pollAt, { startedAt, finishedAt });
+  },
 
   getVerdict: (issueId: string) => kvs.get<StoredVerdict>(K.verdict(issueId)),
   saveVerdict: (v: StoredVerdict) => kvs.set(K.verdict(v.issueId), v),
