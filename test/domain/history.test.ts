@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildHistory, csvCell, historyCsv, periodFor, type IssueInfo, type VerdictRecord } from '../../src/domain/history';
+import { buildHistory, csvCell, historyCsv, periodFor, weeklyCounts, type IssueInfo, type VerdictRecord } from '../../src/domain/history';
 
 const now = new Date('2026-12-18T12:00:00Z');
 const period = periodFor('30d', now);
@@ -118,5 +118,21 @@ describe('CSV', () => {
       'ITO-1,"SMS, delayed",2026-12-10 10:00 UTC,2026-12-10 11:30 UTC,90,Likely upstream,TWILIO,twilio trouble,https://s/twilio/1',
       '',
     ]);
+  });
+});
+
+describe('weeklyCounts', () => {
+  it('buckets incidents by week from the period start', () => {
+    const records = [
+      rec('A', '2026-11-18T13:00:00Z', 'likely-upstream'),
+      rec('B', '2026-11-19T13:00:00Z', 'partial'),
+      rec('C', '2026-12-18T11:00:00Z', 'no-vendor-issue'),
+    ];
+    const issues = new Map(['A', 'B', 'C'].map((k) => [k, info(null)]));
+    const weeks = weeklyCounts(buildHistory(records, issues, period, now));
+    expect(weeks).toHaveLength(5);
+    expect(weeks[0]).toMatchObject({ start: '2026-11-18T12:00:00.000Z', likelyUpstream: 1, partial: 1, noVendorIssue: 0 });
+    expect(weeks[4]).toMatchObject({ noVendorIssue: 1 });
+    expect(weeks.reduce((n, w) => n + w.likelyUpstream + w.partial + w.noVendorIssue, 0)).toBe(3);
   });
 });

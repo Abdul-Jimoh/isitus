@@ -222,3 +222,32 @@ export function historyCsv(report: HistoryReport): string {
   }
   return `${lines.join('\r\n')}\r\n`;
 }
+
+export interface WeekBucket {
+  start: string;
+  likelyUpstream: number;
+  partial: number;
+  noVendorIssue: number;
+}
+
+/** Splits the period into 7-day buckets from its start and counts each verdict per bucket. */
+export function weeklyCounts(report: Pick<HistoryReport, 'period' | 'rows'>): WeekBucket[] {
+  const from = Date.parse(report.period.from);
+  const to = Date.parse(report.period.to);
+  const week = 7 * 86_400_000;
+  const n = Math.max(1, Math.ceil((to - from) / week));
+  const buckets: WeekBucket[] = Array.from({ length: n }, (_, i) => ({
+    start: new Date(from + i * week).toISOString(),
+    likelyUpstream: 0,
+    partial: 0,
+    noVendorIssue: 0,
+  }));
+  for (const r of report.rows) {
+    const i = Math.min(n - 1, Math.max(0, Math.floor((Date.parse(r.openedAt) - from) / week)));
+    const b = buckets[i]!;
+    if (r.verdict === 'likely-upstream') b.likelyUpstream++;
+    else if (r.verdict === 'partial') b.partial++;
+    else b.noVendorIssue++;
+  }
+  return buckets;
+}
