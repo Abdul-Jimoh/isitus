@@ -7,6 +7,7 @@ import { ErrorNote, Loading, StatTile } from './ui';
 import { AddVendorModal, VendorsTable } from './vendors';
 import { VendorDetailPage } from './vendor-detail';
 import { ServicesPage } from './services';
+import { HistoryPage } from './history';
 
 function SyncBanner({ sync, vendors }: { sync: SyncStatus; vendors: OverviewRow[] }) {
   const [requested, setRequested] = useState(false);
@@ -136,6 +137,7 @@ function App() {
         <TabList>
           <Tab>Vendors</Tab>
           <Tab>Services</Tab>
+          <Tab>History</Tab>
         </TabList>
         <TabPanel>
           <Box paddingBlockStart="space.200">
@@ -158,6 +160,11 @@ function App() {
         <TabPanel>
           <Box paddingBlockStart="space.200">
             <ServicesPage onChanged={load} />
+          </Box>
+        </TabPanel>
+        <TabPanel>
+          <Box paddingBlockStart="space.200">
+            <HistoryPage />
           </Box>
         </TabPanel>
       </Tabs>

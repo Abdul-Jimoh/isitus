@@ -1,4 +1,5 @@
 import { invoke as bridgeInvoke } from '@forge/bridge';
+import type { HistoryReport, PeriodKey } from '../domain/history';
 import type { CatalogueVendor, ComponentMapping, Indicator, Service, Vendor, VendorSummary } from '../domain/types';
 
 export type Result<T> = ({ ok: true } & T) | { ok: false; error: string };
@@ -61,5 +62,6 @@ export const api = {
     invoke<Result<{ fieldId: string | null; services: { id: string; name: string; imported: boolean }[] }>>(
       'discoverJsmServices',
     ),
+  history: (period: PeriodKey) => invoke<Result<{ report: HistoryReport; csv: string }>>('getHistory', { period }),
   importJsm: (ids: string[]) => invoke<Result<{ imported: number }>>('importJsmServices', { ids }),
 };
