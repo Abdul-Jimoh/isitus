@@ -6,6 +6,8 @@ import { resolveInput, sourceKey } from '../domain/source';
 import { leafComponents } from '../domain/statuspage';
 import type { Service, Vendor, VendorSummary } from '../domain/types';
 import { discoverJsmServices } from '../jira/services';
+import { readIssueInfo } from '../jira/issues';
+import { buildHistory, historyCsv, periodFor, type IssueInfo, type PeriodKey } from '../domain/history';
 import { fetchSummary, StatusPageFetchError, type FetchLike } from '../statuspage/client';
 import { repo } from '../storage/repo';
 import { forgeGraph, requestSync } from '../sync/forge';
@@ -336,6 +338,26 @@ define('importJsmServices', async ({ payload }) => {
       toAdd.map((s) => repo.saveService({ id: `jsm-${s.id}`, name: s.name, ownerTeam: null, jsmServiceId: s.id })),
     );
     return { ok: true, imported: toAdd.length };
+  } catch (e) {
+    return fail(e);
+  }
+});
+
+define('getHistory', async ({ payload }) => {
+  try {
+    const key = (payload.period ?? '30d') as PeriodKey;
+    if (!['30d', '90d', 'quarter'].includes(key)) throw new BadRequest('period is invalid');
+    const now = new Date();
+    const period = periodFor(key, now);
+    const from = Date.parse(period.from);
+    const stored = (await repo.listVerdicts()).filter((v) => Date.parse(v.openedAt) >= from);
+    const byId = await readIssueInfo(stored.map((v) => v.issueId));
+    // Jira reports by id; the report keys rows by the issue key stored with the verdict.
+    const issues = byId
+      ? new Map(stored.flatMap((v): [string, IssueInfo][] => (byId.has(v.issueId) ? [[v.issueKey, byId.get(v.issueId)!]] : [])))
+      : null;
+    const report = buildHistory(stored, issues, period, now);
+    return { ok: true, report, csv: historyCsv(report) };
   } catch (e) {
     return fail(e);
   }
