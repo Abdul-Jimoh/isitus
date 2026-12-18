@@ -7,10 +7,9 @@ modules:
       title: Is It Us?
   jira:issueContext:
     - key: isitus-incident-panel
-      resource: incident-panel
+      resource: app-ui
       resolver:
         function: incident-panel-resolver
-      render: native
       title: Is It Us?
       label: Is It Us?
   rovo:agent:
@@ -174,8 +173,6 @@ modules:
 resources:
   - key: app-ui
     path: ui/dist
-  - key: incident-panel
-    path: src/frontend/incident-panel.tsx
   - key: agent-prompt
     path: prompts
   - key: icons
