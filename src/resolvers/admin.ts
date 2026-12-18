@@ -7,6 +7,8 @@ import { leafComponents } from '../domain/statuspage';
 import type { Service, Vendor, VendorSummary } from '../domain/types';
 import { discoverJsmServices } from '../jira/services';
 import { readIssueInfo } from '../jira/issues';
+import { dailyStrip, recordStart } from '../domain/strip';
+import { SNAPSHOT_MAX_BYTES, SNAPSHOT_MAX_INCIDENTS } from '../domain/snapshot';
 import { buildHistory, historyCsv, periodFor, type IssueInfo, type PeriodKey } from '../domain/history';
 import { fetchSummary, StatusPageFetchError, type FetchLike } from '../statuspage/client';
 import { repo } from '../storage/repo';
@@ -68,12 +70,24 @@ const isJiraAdmin = async () =>
 type Handler = Parameters<typeof resolver.define>[1];
 const define = (name: string, fn: Handler) => resolver.define(name, adminOnly(isJiraAdmin, fail, fn));
 
+const STRIP_DAYS = 90;
+
 define('getOverview', async () => {
   try {
-    const vendors = await repo.listVendors();
+    const [vendors, services] = await Promise.all([repo.listVendors(), repo.listServices()]);
+    const serviceName = new Map(services.map((s) => [s.id, s.name]));
+    const now = new Date();
     const rows = await Promise.all(
       vendors.map(async (v) => {
-        const mapping = await repo.getMapping(v.id);
+        const [mapping, incidents] = await Promise.all([repo.getMapping(v.id), repo.getIncidents(v.id)]);
+        const full = incidents.length >= SNAPSHOT_MAX_INCIDENTS || JSON.stringify(incidents).length > SNAPSHOT_MAX_BYTES * 0.9;
+        const strip = dailyStrip(incidents, STRIP_DAYS, now, recordStart(incidents, full));
+        const namesFor = (componentIds: string[]) =>
+          [...new Set(componentIds.flatMap((c) => mapping[c] ?? []))].map((id) => serviceName.get(id)).filter((n): n is string => Boolean(n));
+        const services = [...new Set(Object.values(mapping).flat())]
+          .map((id) => ({ id, name: serviceName.get(id) }))
+          .filter((s): s is { id: string; name: string } => Boolean(s.name))
+          .sort((a, b) => a.name.localeCompare(b.name));
         try {
           const { summary, fetchedAt } = await summaryFor(v);
           const leaves = leafComponents(summary.components);
@@ -82,9 +96,18 @@ define('getOverview', async () => {
             fetchedAt,
             indicator: summary.indicator,
             description: summary.description,
-            activeIncidents: summary.activeIncidents.map((i) => ({ id: i.id, name: i.name, impact: i.impact, url: i.url })),
+            activeIncidents: summary.activeIncidents.map((i) => ({
+              id: i.id,
+              name: i.name,
+              impact: i.impact,
+              url: i.url,
+              hitServices: namesFor(i.componentIds),
+            })),
+            degradedComponents: leaves.filter((c) => c.status !== 'operational' && c.status !== 'under_maintenance').map((c) => c.name).slice(0, 5),
             componentCount: leaves.length,
             mappedCount: mappedCount(mapping, leaves),
+            services,
+            strip,
             error: null as string | null,
           };
         } catch (e) {
@@ -94,19 +117,18 @@ define('getOverview', async () => {
             indicator: 'unknown' as const,
             description: '',
             activeIncidents: [],
+            degradedComponents: [],
             componentCount: 0,
             mappedCount: Object.keys(mapping).length,
+            services,
+            strip,
             error: e instanceof StatusPageFetchError ? e.message : 'Status could not be read',
           };
         }
       }),
     );
     rows.sort((a, b) => a.vendor.name.localeCompare(b.vendor.name));
-    const [services, connection, poll] = await Promise.all([
-      repo.listServices(),
-      repo.getConnection(),
-      repo.getPollReport(),
-    ]);
+    const [connection, poll] = await Promise.all([repo.getConnection(), repo.getPollReport()]);
     return {
       ok: true,
       vendors: rows,

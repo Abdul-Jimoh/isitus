@@ -1,5 +1,6 @@
 import { invoke as bridgeInvoke } from '@forge/bridge';
 import type { HistoryReport, PeriodKey } from '../domain/history';
+import type { StripDay } from '../domain/strip';
 import type { CatalogueVendor, ComponentMapping, Indicator, Service, Vendor, VendorSummary } from '../domain/types';
 
 export type Result<T> = ({ ok: true } & T) | { ok: false; error: string };
@@ -17,9 +18,14 @@ export interface OverviewRow {
   fetchedAt: string | null;
   indicator: Indicator;
   description: string;
-  activeIncidents: { id: string; name: string; impact: Indicator; url: string }[];
+  activeIncidents: { id: string; name: string; impact: Indicator; url: string; hitServices: string[] }[];
+  /** Leaf components currently not operational, at most five. */
+  degradedComponents: string[];
   componentCount: number;
   mappedCount: number;
+  /** Your services that depend on at least one of this vendor's components. */
+  services: { id: string; name: string }[];
+  strip: StripDay[];
   error: string | null;
 }
 
