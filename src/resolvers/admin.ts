@@ -8,6 +8,7 @@ import type { Service, Vendor, VendorSummary } from '../domain/types';
 import { discoverJsmServices } from '../jira/services';
 import { readIssueInfo } from '../jira/issues';
 import { dailyStrip, recordStart } from '../domain/strip';
+import { coverageGrid } from '../domain/coverage';
 import { SNAPSHOT_MAX_BYTES, SNAPSHOT_MAX_INCIDENTS } from '../domain/snapshot';
 import { buildHistory, historyCsv, periodFor, type IssueInfo, type PeriodKey } from '../domain/history';
 import { fetchSummary, StatusPageFetchError, type FetchLike } from '../statuspage/client';
@@ -281,6 +282,24 @@ define('setMapping', async ({ payload }) => {
     );
     await repo.saveMapping(vendorId, next);
     return { ok: true, mapping: next };
+  } catch (e) {
+    return fail(e);
+  }
+});
+
+define('getCoverage', async () => {
+  try {
+    const [vendors, services] = await Promise.all([repo.listVendors(), repo.listServices()]);
+    const inputs = await Promise.all(
+      vendors.map(async (v) => {
+        const mapping = await repo.getMapping(v.id);
+        // A stale summary is fine here; when none can be read, mapped components show as unknown.
+        const cached = await summaryFor(v, 10 * 60_000).catch(() => null);
+        const components = cached?.summary.components ?? [];
+        return { id: v.id, name: v.name, mapping, components, activeIncidents: cached?.summary.activeIncidents ?? [] };
+      }),
+    );
+    return { ok: true, coverage: coverageGrid(services, inputs) };
   } catch (e) {
     return fail(e);
   }
