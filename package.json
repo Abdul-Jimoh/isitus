@@ -4,7 +4,9 @@
   "description": "",
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build:ui": "vite build",
+    "deploy": "vite build && forge deploy -e development --non-interactive"
   },
   "repository": {
     "type": "git",
@@ -20,8 +22,11 @@
     "@forge/cli": "^16.1.0",
     "@types/node": "^26.6.12",
     "@types/react": "^18.3.32",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^6.3.1",
     "fast-check": "^4.11.0",
     "typescript": "^7.0.2",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2"
   },
   "engines": {
@@ -35,7 +40,8 @@
     "@forge/react": "^12.6.1",
     "@forge/resolver": "^2.0.2",
     "@forge/teamwork-graph": "^5.4.2",
-    "react": "^18.3.1"
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
   },
   "private": true
 }

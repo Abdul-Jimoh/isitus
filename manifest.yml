@@ -1,10 +1,9 @@
 modules:
   jira:adminPage:
     - key: isitus-admin
-      resource: admin-ui
+      resource: app-ui
       resolver:
         function: admin-resolver
-      render: native
       title: Is It Us?
   jira:issueContext:
     - key: isitus-incident-panel
@@ -173,8 +172,8 @@ modules:
     - key: mcp-history
       handler: index.vendorHistoryTool
 resources:
-  - key: admin-ui
-    path: src/frontend/admin.tsx
+  - key: app-ui
+    path: ui/dist
   - key: incident-panel
     path: src/frontend/incident-panel.tsx
   - key: agent-prompt
