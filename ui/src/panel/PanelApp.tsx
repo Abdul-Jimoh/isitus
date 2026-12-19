@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { rovo, view } from '@forge/bridge';
 import { invoke } from '../../../src/frontend/api';
 import { timeAgo } from '../../../src/frontend/format';
@@ -28,6 +28,35 @@ function relative(f: Finding) {
   const m = f.minutesBeforeAlert;
   const span = Math.abs(m) >= 120 ? `${Math.round(Math.abs(m) / 60)} h` : `${Math.abs(m)} min`;
   return m >= 0 ? `started ${span} before the alert` : `started ${span} after the alert`;
+}
+
+/**
+ * Jira can open the chat without the prompt (a chat already open, or another agent selected), and the bridge
+ * does not report it, so the request stays on screen ready to copy.
+ */
+function DraftHelp({ prompt }: { prompt: string }) {
+  const field = useRef<HTMLInputElement>(null);
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    field.current?.select();
+    const ok = await navigator.clipboard.writeText(prompt).then(() => true, () => document.execCommand('copy'));
+    setCopied(ok);
+  };
+  return (
+    <div className="banner">
+      <div className="stack grow">
+        <label htmlFor="draft-prompt" className="small">
+          If the chat opened empty, choose the Is It Us? agent there and paste this:
+        </label>
+        <div className="row">
+          <input id="draft-prompt" ref={field} className="field grow" style={{ minWidth: 0 }} readOnly value={prompt} onFocus={(e) => e.target.select()} />
+          <button className="btn" onClick={copy}>
+            {copied ? 'Copied' : 'Copy'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function Timeline({ v }: { v: StoredVerdict }) {
@@ -116,6 +145,7 @@ export default function PanelApp() {
   const [busy, setBusy] = useState(false);
   const [issueKey, setIssueKey] = useState<string | null>(null);
   const [rovoOn, setRovoOn] = useState(false);
+  const [drafting, setDrafting] = useState(false);
 
   useEffect(() => {
     invoke<PanelResult>('getVerdict').then(setData);
@@ -133,14 +163,16 @@ export default function PanelApp() {
       {busy ? 'Checking…' : 'Check again'}
     </button>
   );
+  const prompt = `Draft a customer update for ${issueKey}`;
   const draft = rovoOn && issueKey ? (
     <button
       className="btn primary"
-      onClick={() =>
+      onClick={() => {
+        setDrafting(true);
         rovo
-          .open({ type: 'forge', agentKey: 'isitus-agent', agentName: 'Is It Us?', prompt: `Draft a customer update for ${issueKey}` })
-          .catch(() => setRovoOn(false))
-      }
+          .open({ type: 'forge', agentKey: 'isitus-agent', agentName: 'Is It Us?', prompt })
+          .catch((e) => console.error('Rovo did not open', e));
+      }}
     >
       Draft customer update
     </button>
@@ -211,6 +243,7 @@ export default function PanelApp() {
         {draft}
         {again}
       </div>
+      {drafting ? <DraftHelp prompt={prompt} /> : null}
     </div>
   );
 }
