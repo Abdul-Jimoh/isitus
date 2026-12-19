@@ -13,8 +13,8 @@ function cellTone(c: CoverageCell) {
 function Cell({ cell, onOpen, vendor, service }: { cell: CoverageCell | undefined; onOpen: () => void; vendor: string; service: string }) {
   if (!cell) {
     return (
-      <button className="btn subtle compact faint" onClick={onOpen} aria-label={`Map ${vendor} components to ${service}`} style={{ color: 'var(--subtlest)' }}>
-        –
+      <button className="btn subtle compact faint" onClick={onOpen} data-tip={`Map ${vendor} components to ${service}`} aria-label={`Map ${vendor} components to ${service}`} style={{ color: 'var(--subtlest)' }}>
+        Map
       </button>
     );
   }
@@ -25,7 +25,7 @@ function Cell({ cell, onOpen, vendor, service }: { cell: CoverageCell | undefine
     <button
       className="btn subtle"
       onClick={onOpen}
-      title={names.join(', ')}
+      data-tip={names.join(', ')}
       style={{ height: 'auto', padding: '4px 8px', justifyContent: 'flex-start', textAlign: 'left', whiteSpace: 'normal', background: tone === 'danger' ? 'var(--danger-bg)' : tone === 'warning' ? 'var(--warning-bg)' : undefined }}
     >
       <span className="stack" style={{ gap: 2 }}>
@@ -196,7 +196,6 @@ export function ServicesPage({ onOpenVendor, onChanged }: { onOpenVendor: (vendo
                 <Dot tone="danger" />
                 Open vendor incident
               </span>
-              <span>– Not mapped</span>
               <span className="grow" />
               <span>The owning team is named in every verdict, so the right people hear about it.</span>
             </div>

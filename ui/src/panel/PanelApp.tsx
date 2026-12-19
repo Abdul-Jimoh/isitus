@@ -54,7 +54,7 @@ function Timeline({ v }: { v: StoredVerdict }) {
           t.bars.map((b, i) => (
             <div
               key={b.key}
-              title={b.label}
+              data-tip={b.label}
               style={{
                 position: 'absolute',
                 top: 30 + i * 28,

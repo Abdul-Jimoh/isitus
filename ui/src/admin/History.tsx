@@ -42,7 +42,7 @@ function WeekChart({ report }: { report: HistoryReport }) {
       </div>
       <div role="img" aria-label={`Incidents by week, ${report.period.label}`} style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: 120, borderBottom: '1px solid var(--border)' }}>
         {weeks.map((w) => (
-          <div key={w.start} title={label(w)} style={{ flex: 1, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', gap: 2 }}>
+          <div key={w.start} data-tip={label(w)} style={{ flex: 1, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', gap: 2 }}>
             {(['noVendorIssue', 'partial', 'likelyUpstream'] as const).map((k, i) =>
               w[k] ? (
                 <span

@@ -36,7 +36,7 @@ function dayTitle(d: StripDay) {
   const date = new Date(`${d.day}T00:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
   if (!d.count) return `${date}: ${DAY_LABEL[d.level]}`;
   const more = d.count > d.incidents.length ? ` and ${d.count - d.incidents.length} more` : '';
-  return `${date}: ${d.incidents.join('; ')}${more}`;
+  return `${date}: ${DAY_LABEL[d.level]}\n${d.incidents.map((n) => `• ${n}`).join('\n')}${more ? `\n${more.trim()}` : ''}`;
 }
 
 function Strip({ days, name }: { days: StripDay[]; name: string }) {
@@ -44,14 +44,14 @@ function Strip({ days, name }: { days: StripDay[]; name: string }) {
   const known = days.filter((d) => d.level !== 'no-record').length;
   return (
     <div className="stack" style={{ gap: 4, minWidth: 0 }}>
-      <div role="img" aria-label={`${name}: incidents on ${bad} of the last ${known} days with history`} style={{ display: 'flex', gap: 2, height: 28 }}>
+      <div role="img" aria-label={`${name}: incidents on ${bad} of the last ${known} days with history`} style={{ display: 'flex', height: 28 }}>
         {days.map((d) => (
-          <span key={d.day} title={dayTitle(d)} style={{ flex: 1, minWidth: 2, borderRadius: 2, background: DAY_COLOR[d.level] }} />
+          <span key={d.day} className="day" data-tip={dayTitle(d)} style={{ backgroundColor: DAY_COLOR[d.level] }} />
         ))}
       </div>
       <div className="spread small faint" style={{ flexWrap: 'nowrap' }}>
         <span>90 days ago</span>
-        <span>{known ? `Incidents on ${bad} of ${known} days` : 'No history yet'}</span>
+        <span>{known ? `Incidents on ${bad} of ${known} days${known < days.length ? ' on record' : ''}` : 'No history yet'}</span>
         <span>Today</span>
       </div>
     </div>

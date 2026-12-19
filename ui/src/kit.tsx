@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, type ReactNode } from 'react';
+import React, { useEffect, useRef, useState, type ReactNode } from 'react';
 import { router } from '@forge/bridge';
 
 export type Tone = 'danger' | 'warning' | 'success' | 'info' | 'discovery' | 'neutral';
@@ -176,4 +176,52 @@ export function downloadText(filename: string, text: string, type = 'text/csv;ch
   } catch {
     return false;
   }
+}
+
+type Tip = { text: string; x: number; top: number; bottom: number };
+
+/**
+ * Shows the text of any element's data-tip attribute next to it on hover, tap or keyboard focus. The browser's
+ * own title tooltips are slow, and Safari may not show them inside Jira's app frame. Mounted once, at the root.
+ */
+export function TipLayer() {
+  const [tip, setTip] = useState<Tip | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const show = (e: Event) => {
+      const el = (e.target as Element | null)?.closest?.('[data-tip]');
+      const text = el?.getAttribute('data-tip');
+      if (!el || !text) return setTip(null);
+      const r = el.getBoundingClientRect();
+      setTip({ text, x: r.left + r.width / 2, top: r.top, bottom: r.bottom });
+    };
+    const hide = () => setTip(null);
+    document.addEventListener('pointerover', show);
+    document.addEventListener('focusin', show);
+    document.addEventListener('focusout', hide);
+    document.documentElement.addEventListener('pointerleave', hide);
+    window.addEventListener('scroll', hide, true);
+    return () => {
+      document.removeEventListener('pointerover', show);
+      document.removeEventListener('focusin', show);
+      document.removeEventListener('focusout', hide);
+      document.documentElement.removeEventListener('pointerleave', hide);
+      window.removeEventListener('scroll', hide, true);
+    };
+  }, []);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || !tip) return;
+    const { width, height } = el.getBoundingClientRect();
+    const left = Math.min(Math.max(4, tip.x - width / 2), Math.max(4, window.innerWidth - width - 4));
+    const above = tip.top - height - 6;
+    el.style.left = `${left}px`;
+    el.style.top = `${above >= 4 ? above : tip.bottom + 6}px`;
+    el.style.visibility = 'visible';
+  }, [tip]);
+  return tip ? (
+    <div ref={box} key={`${tip.x}:${tip.top}`} className="tip" role="tooltip" style={{ left: 0, top: 0, visibility: 'hidden' }}>
+      {tip.text}
+    </div>
+  ) : null;
 }

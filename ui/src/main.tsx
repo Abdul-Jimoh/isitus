@@ -1,7 +1,7 @@
 import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { view } from '@forge/bridge';
-import { Spinner } from './kit';
+import { Spinner, TipLayer } from './kit';
 import './styles.css';
 
 const AdminApp = lazy(() => import('./admin/AdminApp'));
@@ -24,5 +24,6 @@ function Root() {
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <Root />
+    <TipLayer />
   </React.StrictMode>,
 );
