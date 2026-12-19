@@ -7,6 +7,8 @@ export interface CatalogueVendor {
   name: string;
   category: string;
   statusPageUrl: string;
+  /** Hosts the page used before; people still paste them. */
+  formerHosts?: readonly string[];
   source: VendorSource;
 }
 

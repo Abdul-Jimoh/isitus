@@ -60,7 +60,7 @@ export function resolveInput(raw: string, catalogue: readonly CatalogueVendor[])
     return { ok: true, source: { kind: 'statuspage', pageId }, catalogue: known };
   }
 
-  const known = catalogue.find((v) => bareHost(new URL(v.statusPageUrl).hostname) === bareHost(host));
+  const known = catalogue.find((v) => [new URL(v.statusPageUrl).hostname, ...(v.formerHosts ?? [])].some((h) => bareHost(h) === bareHost(host)));
   if (known) return { ok: true, source: known.source, catalogue: known };
 
   return { ok: false, reason: 'domain-not-allowed', domain: host };

@@ -1,8 +1,8 @@
 import type { CatalogueVendor } from '../domain/types';
 
-// Generated from a live probe of each vendor's /api/v2/summary.json on 2026-12-13.
+// Checked with `npm run check:vendors`. Generated from a live probe of each vendor's /api/v2/summary.json on 2026-12-19.
 // Statuspage-hosted pages are reached as <pageId>.statuspage.io so one egress rule covers them.
-export const CATALOGUE_VERIFIED_ON = '2026-12-13';
+export const CATALOGUE_VERIFIED_ON = '2026-12-19';
 
 export const CATALOGUE: readonly CatalogueVendor[] = [
   {
@@ -19,7 +19,8 @@ export const CATALOGUE: readonly CatalogueVendor[] = [
     "id": "anthropic",
     "name": "Anthropic",
     "category": "AI",
-    "statusPageUrl": "https://status.anthropic.com",
+    "statusPageUrl": "https://status.claude.com",
+    "formerHosts": ["status.anthropic.com"],
     "source": {
       "kind": "statuspage",
       "pageId": "tymt9n04zgry"
@@ -449,7 +450,8 @@ export const CATALOGUE: readonly CatalogueVendor[] = [
     "id": "zoom",
     "name": "Zoom",
     "category": "Communications",
-    "statusPageUrl": "https://status.zoom.us",
+    "statusPageUrl": "https://www.zoomstatus.com",
+    "formerHosts": ["status.zoom.us"],
     "source": {
       "kind": "statuspage",
       "pageId": "14qjgk812kgk"

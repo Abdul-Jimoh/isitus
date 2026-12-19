@@ -5,6 +5,7 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
+    "check:vendors": "node scripts/check-vendors.mjs",
     "build:ui": "vite build",
     "deploy": "vite build && forge deploy -e development --non-interactive"
   },

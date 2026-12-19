@@ -23,6 +23,13 @@ describe('resolveInput', () => {
     expect(resolveInput('  ABCDEFGH1234 ', CATALOGUE)).toMatchObject({ ok: true, source: { pageId: 'abcdefgh1234' } });
   });
 
+  it('accepts the current and the former address of a page that was renamed', () => {
+    for (const input of ['https://status.claude.com', 'https://status.anthropic.com']) {
+      const r = resolveInput(input, CATALOGUE);
+      expect(r.ok && r.catalogue?.id).toBe('anthropic');
+    }
+  });
+
   it('keeps own-domain vendors on their own domain', () => {
     const r = resolveInput('status.openai.com', CATALOGUE);
     expect(r).toMatchObject({ ok: true, source: { kind: 'domain', domain: 'status.openai.com' } });
