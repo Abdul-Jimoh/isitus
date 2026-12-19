@@ -92,6 +92,13 @@ describe('buildHistory', () => {
     expect(h.vendors).toEqual([]);
   });
 
+  it('does not say "more" when no incident was likely upstream', () => {
+    const partial = records.filter((r) => r.verdict === 'partial').slice(0, 1);
+    expect(buildHistory(partial, issues, period, now).headline).toBe(
+      'Vendors were the likely cause of 0 of your 1 incident in the last 30 days. 1 had vendor trouble outside the affected services.',
+    );
+  });
+
   it('uses the singular for one incident', () => {
     const h = buildHistory([records[3]!], issues, period, now);
     expect(h.headline).toBe('Vendors were the likely cause of 0 of your 1 incident in the last 30 days.');

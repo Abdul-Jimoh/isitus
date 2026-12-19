@@ -167,7 +167,7 @@ export function buildHistory(
 function headline(total: number, upstream: number, partial: number, label: string): string {
   if (!total) return `No incidents were checked in ${label}.`;
   const main = `Vendors were the likely cause of ${upstream} of your ${plural(total, 'incident')} in ${label}.`;
-  return partial ? `${main} ${partial} more had vendor trouble outside the affected services.` : main;
+  return partial ? `${main} ${partial}${upstream ? ' more' : ''} had vendor trouble outside the affected services.` : main;
 }
 
 export const VERDICT_LABEL: Record<Verdict, string> = {
