@@ -5,6 +5,8 @@ import {
   StatusPageFormatError,
   groupComponents,
   leafComponents,
+  isRetiredPage,
+  parseIncident,
   parseIncidents,
   parseSummary,
 } from '../../src/domain/statuspage';
@@ -98,5 +100,20 @@ describe('active incident links', () => {
     const s = parseSummary({ ...summary, incidents: [past] });
     expect(s.activeIncidents[0]!.url).toBe(`${s.url.replace(/\/+$/, '')}/incidents/${past.id}`);
     expect(s.activeIncidents[0]!.url.startsWith('https://')).toBe(true);
+  });
+});
+
+describe('isRetiredPage', () => {
+  // The notice pinned on Cloudflare's old statuspage.io address, read on 2026-12-19.
+  const notice = (impact: string, body: string) =>
+    parseIncident({ id: 'n', name: 'Cloudflare Status is available at www.cloudflarestatus.com', status: 'monitoring', impact, created_at: '2026-11-04T15:39:33.361Z',
+      incident_updates: [{ status: 'monitoring', created_at: '2026-11-04T15:39:33.361Z', body }] }, 0);
+  const real = 'Cloudflare Status is available at https://www.cloudflarestatus.com. This legacy statuspage.io page is no longer updated.';
+  it('recognises a pinned move notice', () => {
+    expect(isRetiredPage([notice('none', real)])).toBe(true);
+  });
+  it('ignores ordinary notices and real incidents', () => {
+    expect(isRetiredPage([notice('none', 'Welcome to our status page.')])).toBe(false);
+    expect(isRetiredPage([notice('minor', 'Balances are no longer updated in real time.')])).toBe(false);
   });
 });

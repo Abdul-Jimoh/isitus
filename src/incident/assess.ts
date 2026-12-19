@@ -1,5 +1,6 @@
 import { verdictComment, resolveServiceIds, type AdfDoc, type AffectedServiceRef } from '../domain/incident';
 import { matchAlert, type MatchResult, type VendorEvidence } from '../domain/match';
+import { isRetiredPage } from '../domain/statuspage';
 import { mergeIncidents } from '../domain/snapshot';
 import { summarize, type VerdictText } from '../domain/summary';
 import type { ComponentMapping, Service, Vendor, VendorIncident, VendorSummary } from '../domain/types';
@@ -40,7 +41,7 @@ async function evidenceFor(fetch: FetchLike, store: AssessStore, vendor: Vendor)
     ]);
     return {
       e: { vendor, mapping, components: summary.components, incidents: mergeIncidents(stored, [...summary.activeIncidents, ...recent]) },
-      stale: false,
+      stale: isRetiredPage(summary.activeIncidents),
     };
   } catch {
     if (!cached) return { e: null, stale: true };

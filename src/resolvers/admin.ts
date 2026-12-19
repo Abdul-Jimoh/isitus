@@ -3,7 +3,7 @@ import api, { fetch, route } from '@forge/api';
 import { CATALOGUE, CATALOGUE_VERIFIED_ON } from '../catalogue/vendors';
 import { applyMapping, mappedCount, withoutService, type MappingMode } from '../domain/mapping';
 import { resolveInput, sourceKey } from '../domain/source';
-import { leafComponents } from '../domain/statuspage';
+import { isRetiredPage, leafComponents } from '../domain/statuspage';
 import type { Service, Vendor, VendorSummary } from '../domain/types';
 import { discoverJsmServices } from '../jira/services';
 import { readIssueInfo } from '../jira/issues';
@@ -90,6 +90,7 @@ define('getOverview', async () => {
           .sort((a, b) => a.name.localeCompare(b.name));
         try {
           const { summary, fetchedAt } = await summaryFor(v);
+          if (isRetiredPage(summary.activeIncidents)) throw new StatusPageFetchError('This vendor says the page is no longer updated, so its status cannot be trusted. Look for its new status page.', 'format');
           const leaves = leafComponents(summary.components);
           return {
             vendor: v,

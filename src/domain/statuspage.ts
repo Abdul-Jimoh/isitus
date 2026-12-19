@@ -171,3 +171,10 @@ export const statusSeverity = (s: ComponentStatus): number => SEVERITY[s];
 
 /** Vendors pin impact-"none" posts (moved pages, notices); they are not evidence of trouble. */
 export const isIncident = (i: { impact: string }) => i.impact !== 'none';
+
+/**
+ * True when the vendor pinned a notice saying this page is no longer updated, as Cloudflare did when it moved:
+ * the old address kept answering with the status of the day it was left.
+ */
+export const isRetiredPage = (active: readonly VendorIncident[]): boolean =>
+  active.some((i) => !isIncident(i) && /\bno longer (being )?updated\b/i.test([i.name, ...i.updates.map((u) => u.body)].join(' ')));
