@@ -28,6 +28,8 @@ export interface TimelineLayout {
 
 const MIN = 60_000;
 const MAX_BEFORE = 6 * 60 * MIN;
+/** Least distance between two tick labels, in percent, so they stay readable in Jira's narrow side column. */
+const TICK_GAP = 14;
 
 function rel(ms: number): string {
   if (ms === 0) return 'alert';
@@ -68,7 +70,7 @@ export function timelineLayout(findings: readonly Finding[], alertAt: string, no
     { at: 0, label: rel(start - alert) },
     ...(before >= 60 * MIN ? [{ at: pct(alert - Math.round(before / 2 / MIN) * MIN), label: rel(-Math.round(before / 2 / MIN) * MIN) }] : []),
     { at: pct(alert), label: 'alert' },
-    { at: pct(alert + 30 * MIN), label: '+30 min' },
+    ...(100 - pct(alert + 30 * MIN) >= TICK_GAP ? [{ at: pct(alert + 30 * MIN), label: '+30 min' }] : []),
     { at: 100, label: '+60 min' },
   ];
   const wl = pct(alert - WINDOW.resolvedBeforeAlertMs);

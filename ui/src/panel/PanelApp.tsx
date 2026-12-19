@@ -46,7 +46,7 @@ function Timeline({ v }: { v: StoredVerdict }) {
         style={{ position: 'relative', height, border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden', background: 'var(--surface)' }}
       >
         <div style={{ position: 'absolute', top: 0, bottom: 22, left: `${t.windowLeft}%`, width: `${t.windowWidth}%`, background: 'var(--info-bg)' }} />
-        <div className="small" style={{ position: 'absolute', top: 4, left: `calc(${t.windowLeft}% + 4px)`, color: 'var(--info-text)', fontSize: 10 }}>
+        <div className="small" style={{ position: 'absolute', top: 4, right: `calc(${100 - t.windowLeft}% + 4px)`, whiteSpace: 'nowrap', color: 'var(--info-text)', fontSize: 10 }}>
           matching window
         </div>
         <div style={{ position: 'absolute', top: 0, bottom: 22, left: `${t.alert}%`, width: 2, background: 'var(--text)' }} />
@@ -93,6 +93,7 @@ function Timeline({ v }: { v: StoredVerdict }) {
                 position: 'absolute',
                 top: 3,
                 left: `${x.at}%`,
+                whiteSpace: 'nowrap',
                 transform: x.at === 0 ? 'translateX(4px)' : x.at === 100 ? 'translateX(calc(-100% - 4px))' : 'translateX(-50%)',
                 fontWeight: x.label === 'alert' ? 600 : 400,
               }}

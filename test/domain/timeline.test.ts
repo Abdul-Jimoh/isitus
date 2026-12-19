@@ -32,7 +32,7 @@ describe('timelineLayout', () => {
     );
     expect(t.start).toBe('2026-12-17T08:00:00.000Z');
     expect(t.bars[0]).toMatchObject({ clippedStart: true, clippedEnd: false, left: 0, onService: false });
-    expect(t.ticks.map((x) => x.label)).toEqual(['−6 h', '−3 h', 'alert', '+30 min', '+60 min']);
+    expect(t.ticks.map((x) => x.label)).toEqual(['−6 h', '−3 h', 'alert', '+60 min']);
   });
 
   it('keeps very short incidents visible', () => {
