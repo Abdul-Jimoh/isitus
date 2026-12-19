@@ -48,3 +48,12 @@ describe('catalogue', () => {
     for (const v of CATALOGUE) expect(apiBase(v.source)).toMatch(/^https:\/\/[a-z0-9.-]+\/api\/v2$/);
   });
 });
+
+describe('apiBase', () => {
+  it('reads a page that left Statuspage from its new domain, however it was added', () => {
+    for (const input of ['https://www.cloudflarestatus.com', 'yh6f0r4529hb', 'https://yh6f0r4529hb.statuspage.io']) {
+      const r = resolveInput(input, CATALOGUE);
+      expect(r.ok && apiBase(r.source)).toBe('https://www.cloudflarestatus.com/api/v2');
+    }
+  });
+});

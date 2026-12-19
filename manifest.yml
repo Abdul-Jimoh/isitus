@@ -198,6 +198,7 @@ permissions:
         - address: status.plaid.com
         - address: status.supabase.com
         - address: status.zapier.com
+        - address: www.cloudflarestatus.com
         - address: www.dockerstatus.com
 app:
   rovo:

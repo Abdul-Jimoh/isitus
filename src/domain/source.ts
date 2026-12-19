@@ -3,10 +3,19 @@ import type { CatalogueVendor, VendorSource } from './types';
 // Statuspage page ids are 12 lowercase alphanumerics, e.g. kctbh9vrtdwd (GitHub).
 const PAGE_ID = /^[a-z0-9]{12}$/;
 
+/**
+ * Pages that left Statuspage but kept its API on their own domain. The old <pageId>.statuspage.io
+ * address still answers, with data frozen on the day of the move, so it must never be read.
+ */
+export const MOVED_PAGES: Readonly<Record<string, string>> = {
+  // Cloudflare, since 2026-11-04; the notice is pinned on the old page.
+  yh6f0r4529hb: 'www.cloudflarestatus.com',
+};
+
 export function apiBase(source: VendorSource): string {
-  return source.kind === 'statuspage'
-    ? `https://${source.pageId}.statuspage.io/api/v2`
-    : `https://${source.domain}/api/v2`;
+  if (source.kind === 'domain') return `https://${source.domain}/api/v2`;
+  const moved = MOVED_PAGES[source.pageId];
+  return moved ? `https://${moved}/api/v2` : `https://${source.pageId}.statuspage.io/api/v2`;
 }
 
 export type ResolvedInput =
