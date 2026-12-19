@@ -17,12 +17,12 @@ const DAY = 86_400_000;
 
 /**
  * One entry per UTC day for the last `days` days, ending today, with the worst incident open that day.
- * Days before `recordStart` (when the stored history begins) are 'no-record', so a gap is never shown as quiet.
+ * Days before `recordFrom` (when the stored history begins) are 'no-record', so a gap is never shown as quiet.
  */
-export function dailyStrip(incidents: readonly VendorIncident[], days: number, now: Date, recordStart: string | null): StripDay[] {
+export function dailyStrip(incidents: readonly VendorIncident[], days: number, now: Date, recordFrom: string): StripDay[] {
   const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
   const first = today - (days - 1) * DAY;
-  const record = recordStart ? Date.parse(recordStart) : first;
+  const record = Date.parse(recordFrom);
   const out: StripDay[] = Array.from({ length: days }, (_, i) => {
     const start = first + i * DAY;
     return { day: new Date(start).toISOString().slice(0, 10), level: start + DAY <= record ? 'no-record' : 'ok', incidents: [], count: 0 };
@@ -48,11 +48,30 @@ export function dailyStrip(incidents: readonly VendorIncident[], days: number, n
   return out;
 }
 
+/** The stretch of time for which every incident the vendor posted is known. ISO timestamps. */
+export interface RecordSpan {
+  from: string;
+  through: string;
+}
+
+const oldestStart = (incidents: readonly VendorIncident[]): number | null =>
+  incidents.length ? Math.min(...incidents.map((i) => Date.parse(i.startedAt))) : null;
+
 /**
- * Where the stored history starts. When the store is full (the oldest incidents were dropped), it starts at the
- * oldest incident kept; otherwise the vendor's feed returned everything it has, so the whole window counts.
+ * Extends the known stretch after a poll. A vendor's feed lists only its latest incidents (25 to 50), so one
+ * fetch is complete from the oldest incident in it. It joins the earlier stretch only if it reaches back to
+ * the last poll; otherwise incidents in between may be missing and the stretch starts again.
  */
-export function recordStart(incidents: readonly VendorIncident[], full: boolean): string | null {
-  if (!full || !incidents.length) return null;
-  return incidents.reduce((min, i) => (i.startedAt < min ? i.startedAt : min), incidents[0]!.startedAt);
+export function advanceRecord(prev: RecordSpan | undefined, feed: readonly VendorIncident[], now: string): RecordSpan {
+  const oldest = oldestStart(feed);
+  if (oldest === null) return { from: prev?.from ?? now, through: now };
+  const joins = prev && oldest <= Date.parse(prev.through);
+  return { from: new Date(joins ? Math.min(oldest, Date.parse(prev.from)) : oldest).toISOString(), through: now };
+}
+
+/** Where the stored history starts: later than the known stretch when a full store dropped the oldest incidents. */
+export function recordStart(span: RecordSpan | undefined, kept: readonly VendorIncident[], full: boolean, now: string): string {
+  if (!span) return now;
+  const oldest = full ? oldestStart(kept) : null;
+  return oldest !== null && oldest > Date.parse(span.from) ? new Date(oldest).toISOString() : span.from;
 }

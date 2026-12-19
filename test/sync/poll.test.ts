@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { GraphObject } from '../../src/domain/graph-objects';
 import type { ComponentMapping, Service, Vendor, VendorIncident, VendorSummary } from '../../src/domain/types';
+import type { RecordSpan } from '../../src/domain/strip';
 import type { FetchLike } from '../../src/statuspage/client';
 import { GRAPH_BATCH, pollAll, type GraphPort, type SendResult, type StorePort } from '../../src/sync/poll';
 
@@ -38,6 +39,9 @@ class MemoryStore implements StorePort {
   saveSummary = async (id: string, c: { summary: VendorSummary }) => (this.summaries[id] = c.summary);
   getIncidents = async (id: string) => this.incidents[id] ?? [];
   saveIncidents = async (id: string, i: VendorIncident[]) => (this.incidents[id] = i);
+  records: Record<string, RecordSpan> = {};
+  getRecord = async (id: string) => this.records[id];
+  saveRecord = async (id: string, r: RecordSpan) => (this.records[id] = r);
   getSentHashes = async (id: string) => this.sent[id] ?? {};
   saveSentHashes = async (id: string, h: Record<string, string>) => (this.sent[id] = h);
 }

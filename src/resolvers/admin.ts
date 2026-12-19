@@ -9,7 +9,7 @@ import { discoverJsmServices } from '../jira/services';
 import { readIssueInfo } from '../jira/issues';
 import { dailyStrip, recordStart } from '../domain/strip';
 import { coverageGrid } from '../domain/coverage';
-import { SNAPSHOT_MAX_BYTES, SNAPSHOT_MAX_INCIDENTS } from '../domain/snapshot';
+import { snapshotFull } from '../domain/snapshot';
 import { buildHistory, historyCsv, periodFor, type IssueInfo, type PeriodKey } from '../domain/history';
 import { fetchSummary, StatusPageFetchError, type FetchLike } from '../statuspage/client';
 import { repo } from '../storage/repo';
@@ -80,9 +80,8 @@ define('getOverview', async () => {
     const now = new Date();
     const rows = await Promise.all(
       vendors.map(async (v) => {
-        const [mapping, incidents] = await Promise.all([repo.getMapping(v.id), repo.getIncidents(v.id)]);
-        const full = incidents.length >= SNAPSHOT_MAX_INCIDENTS || JSON.stringify(incidents).length > SNAPSHOT_MAX_BYTES * 0.9;
-        const strip = dailyStrip(incidents, STRIP_DAYS, now, recordStart(incidents, full));
+        const [mapping, incidents, record] = await Promise.all([repo.getMapping(v.id), repo.getIncidents(v.id), repo.getRecord(v.id)]);
+        const strip = dailyStrip(incidents, STRIP_DAYS, now, recordStart(record, incidents, snapshotFull(incidents), now.toISOString()));
         const namesFor = (componentIds: string[]) =>
           [...new Set(componentIds.flatMap((c) => mapping[c] ?? []))].map((id) => serviceName.get(id)).filter((n): n is string => Boolean(n));
         const services = [...new Set(Object.values(mapping).flat())]

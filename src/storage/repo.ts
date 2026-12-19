@@ -2,6 +2,7 @@ import { kvs, WhereConditions } from '@forge/kvs';
 import type { ComponentMapping, Service, Vendor, VendorIncident, VendorSummary } from '../domain/types';
 import type { Finding, Verdict } from '../domain/match';
 import { pollResultsForStorage, type PollReport } from '../sync/poll';
+import type { RecordSpan } from '../domain/strip';
 import { writeIfChanged } from './write-if-changed';
 import { claimOnce } from './claim';
 
@@ -12,6 +13,7 @@ const K = {
   checked: (vendorId: string) => `checked:${vendorId}`,
   service: (id: string) => `service:${id}`,
   incidents: (vendorId: string) => `incidents:${vendorId}`,
+  record: (vendorId: string) => `record:${vendorId}`,
   sent: (vendorId: string) => `graphsent:${vendorId}`,
   connection: 'graph:connection',
   pollReport: 'poll:last',
@@ -71,7 +73,7 @@ export const repo = {
   saveVendor: (v: Vendor) => kvs.set(K.vendor(v.id), v),
   async deleteVendor(id: string) {
     await Promise.all(
-      [K.vendor(id), K.mapping(id), K.summary(id), K.checked(id), K.incidents(id), K.sent(id)].map((k) => kvs.delete(k)),
+      [K.vendor(id), K.mapping(id), K.summary(id), K.checked(id), K.incidents(id), K.record(id), K.sent(id)].map((k) => kvs.delete(k)),
     );
   },
 
@@ -101,6 +103,9 @@ export const repo = {
 
   getIncidents: async (vendorId: string) => (await kvs.get<VendorIncident[]>(K.incidents(vendorId))) ?? [],
   saveIncidents: (vendorId: string, incidents: VendorIncident[]) => setIfChanged(K.incidents(vendorId), incidents),
+
+  getRecord: (vendorId: string) => kvs.get<RecordSpan>(K.record(vendorId)),
+  saveRecord: (vendorId: string, r: RecordSpan) => kvs.set(K.record(vendorId), r),
 
   getSentHashes: async (vendorId: string) => (await kvs.get<Record<string, string>>(K.sent(vendorId))) ?? {},
   saveSentHashes: (vendorId: string, h: Record<string, string>) => setIfChanged(K.sent(vendorId), h),

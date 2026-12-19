@@ -8,6 +8,7 @@ import {
   type GraphObject,
 } from '../domain/graph-objects';
 import { mergeIncidents } from '../domain/snapshot';
+import { advanceRecord, type RecordSpan } from '../domain/strip';
 import type { ComponentMapping, Service, Vendor, VendorIncident, VendorSummary } from '../domain/types';
 import { fetchIncidents, fetchSummary, type FetchLike } from '../statuspage/client';
 
@@ -33,6 +34,8 @@ export interface StorePort {
   saveSummary(vendorId: string, c: { fetchedAt: string; summary: VendorSummary }): Promise<unknown>;
   getIncidents(vendorId: string): Promise<VendorIncident[]>;
   saveIncidents(vendorId: string, incidents: VendorIncident[]): Promise<unknown>;
+  getRecord(vendorId: string): Promise<RecordSpan | undefined>;
+  saveRecord(vendorId: string, r: RecordSpan): Promise<unknown>;
   getSentHashes(vendorId: string): Promise<Record<string, string>>;
   saveSentHashes(vendorId: string, hashes: Record<string, string>): Promise<unknown>;
 }
@@ -102,6 +105,7 @@ export async function pollVendor(
     await deps.store.saveSummary(vendor.id, { fetchedAt: now, summary });
     const incidents = mergeIncidents(await deps.store.getIncidents(vendor.id), [...summary.activeIncidents, ...recent]);
     await deps.store.saveIncidents(vendor.id, incidents);
+    await deps.store.saveRecord(vendor.id, advanceRecord(await deps.store.getRecord(vendor.id), recent, now));
     result.incidents = incidents.length;
 
     if (deps.graph) {

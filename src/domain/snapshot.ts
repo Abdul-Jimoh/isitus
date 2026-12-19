@@ -36,3 +36,7 @@ export function mergeIncidents(
   while (out.length && JSON.stringify(out).length > maxBytes) out.pop();
   return out;
 }
+
+/** True when the stored history is at its size limit, so older incidents may have been dropped. */
+export const snapshotFull = (incidents: readonly VendorIncident[]): boolean =>
+  incidents.length >= SNAPSHOT_MAX_INCIDENTS || JSON.stringify(incidents).length > SNAPSHOT_MAX_BYTES * 0.9;

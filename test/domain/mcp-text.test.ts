@@ -85,6 +85,14 @@ describe('historyForTool', () => {
     expect(text).toContain('resolved after 10 d 12 h');
   });
 
+  it('leaves days before the stored history out of the share, and says so', () => {
+    const list = [inc('c', '2026-12-16T12:00:00Z', '2026-12-17T00:00:00Z')];
+    const text = historyForTool(vendor, list, 30, now, '2026-12-15T12:00:00Z');
+    expect(text).toContain('(720 minutes, 25.0% of the period)');
+    expect(text).toContain('complete only from 2026-12-15');
+    expect(historyForTool(vendor, list, 1, now, '2026-12-15T12:00:00Z')).not.toContain('complete only');
+  });
+
   it('treats a resolve time in the future as still open', () => {
     const text = historyForTool(vendor, [inc('f', '2026-12-17T11:00:00Z', '2026-12-17T15:00:00Z')], 7, now);
     expect(text).toContain('open 1 h so far');

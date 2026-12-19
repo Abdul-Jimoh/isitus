@@ -1,6 +1,8 @@
 import { resolveServiceIds } from '../domain/incident';
 import { findVendor, historyForTool, parseRangeDays, parseSince, statusWithoutIncident, verdictForTool } from '../domain/mcp-text';
 import { assessIncident } from '../incident/assess';
+import { snapshotFull } from '../domain/snapshot';
+import { recordStart } from '../domain/strip';
 import { repo } from '../storage/repo';
 import { forgeFetch } from '../sync/forge';
 
@@ -84,5 +86,7 @@ export async function vendorHistoryTool(payload: ToolPayload): Promise<string> {
       ? `"${name}" does not match one watched vendor. Watched vendors: ${vendors.map((v) => v.name).sort().join(', ')}.`
       : 'No vendors are watched yet. An admin adds them on the Is It Us? settings page in Jira.';
   }
-  return historyForTool(vendor, await repo.getIncidents(vendor.id), range.value, new Date());
+  const now = new Date();
+  const [incidents, record] = await Promise.all([repo.getIncidents(vendor.id), repo.getRecord(vendor.id)]);
+  return historyForTool(vendor, incidents, range.value, now, recordStart(record, incidents, snapshotFull(incidents), now.toISOString()));
 }
