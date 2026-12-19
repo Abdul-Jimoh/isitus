@@ -1,8 +1,10 @@
+import { recheckRecent } from '../incident/run';
 import { repo } from '../storage/repo';
 import { requestSync, runPoll } from '../sync/forge';
 
 export async function pollHandler() {
   await runPoll();
+  await recheckRecent();
 }
 
 export async function syncWorker() {

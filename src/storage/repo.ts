@@ -3,6 +3,7 @@ import type { ComponentMapping, Service, Vendor, VendorIncident, VendorSummary }
 import type { Finding, Verdict } from '../domain/match';
 import { pollResultsForStorage, type PollReport } from '../sync/poll';
 import type { RecordSpan } from '../domain/strip';
+import type { WatchedIncident } from '../incident/freshness';
 import { writeIfChanged } from './write-if-changed';
 import { claimOnce } from './claim';
 
@@ -19,6 +20,7 @@ const K = {
   pollReport: 'poll:last',
   pollAt: 'poll:at',
   verdict: (issueId: string) => `verdict:${issueId}`,
+  watched: (issueId: string) => `watched:${issueId}`,
   firstComment: (issueId: string) => `posted:${issueId}`,
 };
 
@@ -128,6 +130,10 @@ export const repo = {
 
   getVerdict: (issueId: string) => kvs.get<StoredVerdict>(K.verdict(issueId)),
   saveVerdict: (v: StoredVerdict) => kvs.set(K.verdict(v.issueId), v),
+  /** New incidents that polls check again while a late vendor post could still change the verdict. */
+  listWatched: () => listByPrefix<WatchedIncident>('watched:'),
+  watchIncident: (w: WatchedIncident) => kvs.set(K.watched(w.issueId), w),
+  unwatchIncident: (issueId: string) => kvs.delete(K.watched(issueId)),
   listVerdicts: () => listByPrefix<StoredVerdict>('verdict:'),
   /** True for exactly one caller per work item: the one allowed to post the first comment. */
   claimFirstComment: (issueId: string) =>

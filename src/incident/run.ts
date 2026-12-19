@@ -4,6 +4,7 @@ import { findAffectedServicesField, toServiceRefs } from '../jira/services';
 import { repo, type StoredVerdict } from '../storage/repo';
 import { forgeFetch } from '../sync/forge';
 import { assessIncident } from './assess';
+import { dueForRecheck } from './freshness';
 import { lastPostedVerdict, shouldPost, type CommentMode } from './posting';
 
 interface IssueFields {
@@ -83,11 +84,28 @@ export async function checkIssue(issueIdOrKey: string, comment: CommentMode): Pr
     postedVerdict,
   };
   await repo.saveVerdict(verdict);
+  if (comment === 'first') await repo.watchIncident({ issueId: issue.id, openedAt });
   console.log(
     'incident verdict',
     JSON.stringify({ key: issue.key, verdict: verdict.verdict, findings: a.result.findings.length, affected: affected.length, stale: a.staleVendors, commented }),
   );
   return { kind: 'checked', verdict, changed, commented };
+}
+
+/**
+ * Checks recent incidents again, since vendors often post after the team's incident opens.
+ * A new comment is added only when the verdict changed.
+ */
+export async function recheckRecent(now = Date.now()): Promise<void> {
+  const { due, done } = dueForRecheck(await repo.listWatched(), now);
+  await Promise.all(done.map((w) => repo.unwatchIncident(w.issueId)));
+  for (const w of due) {
+    try {
+      await checkIssue(w.issueId, 'if-changed');
+    } catch (e) {
+      console.error('incident: recheck failed', w.issueId, e);
+    }
+  }
 }
 
 /** The work item's id when the calling user can see it, else null. Jira answers 404 for items the user cannot browse. */

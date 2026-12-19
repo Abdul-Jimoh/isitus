@@ -8,7 +8,7 @@ import type { Finding, Verdict } from '../../../src/domain/match';
 import type { StoredVerdict } from '../../../src/storage/repo';
 import { ErrorNote, ExternalLink, Spinner } from '../kit';
 
-type PanelResult = { ok: true; verdict: StoredVerdict | null; note: string | null } | { ok: false; error: string };
+type PanelResult = { ok: true; verdict: StoredVerdict | null; note: string | null; recordsAt?: string | null } | { ok: false; error: string };
 
 const CARD: Record<Verdict, { bg: string; chip: string; chipText: string }> = {
   'likely-upstream': { bg: 'var(--danger-bg)', chip: 'var(--danger-bold)', chipText: 'var(--inverse)' },
@@ -202,6 +202,7 @@ export default function PanelApp() {
         <p style={{ fontSize: 16, lineHeight: '22px', fontWeight: 600 }}>{v.headline}</p>
         <span className="small muted">
           Checked {v.vendorsChecked.length} vendor{v.vendorsChecked.length === 1 ? '' : 's'} {timeAgo(v.checkedAt)}, against their own status pages.
+          {data.recordsAt ? ` Vendor incidents below are as of ${timeAgo(data.recordsAt)}.` : ''}
         </span>
       </div>
 
