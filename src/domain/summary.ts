@@ -55,7 +55,8 @@ export function findingLine(f: Finding, alertAt: string, reference?: string): st
 export function headline(r: MatchResult): string {
   const top = r.findings[0];
   if (r.verdict === 'no-vendor-issue') {
-    return `None of your ${plural(r.vendorsChecked, 'watched vendor')} report a problem around ${hhmm(r.alertAt)}. Look inward first.`;
+    const around = `a problem around ${hhmm(r.alertAt)}. Look inward first.`;
+    return r.vendorsChecked === 1 ? `Your watched vendor did not report ${around}` : `None of your ${r.vendorsChecked} watched vendors reported ${around}`;
   }
   if (r.verdict === 'partial') {
     return `${top!.vendorName} reports trouble around this time, but not on components mapped to the affected services. Check whether you depend on them.`;

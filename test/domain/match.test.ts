@@ -94,7 +94,7 @@ describe('matchAlert', () => {
     const notice = inc({ impact: 'none', startedAt: '2026-11-04T00:00:00Z' });
     const r = matchAlert(alert('2026-12-14T08:58:00Z'), [twilio([notice])], services);
     expect(r.verdict).toBe('no-vendor-issue');
-    expect(summarize(r).headline).toContain('None of your 1 watched vendor report a problem');
+    expect(summarize(r).headline).toContain('Your watched vendor did not report a problem');
   });
 
   it('uses any mapped service when the alert names none', () => {
