@@ -118,8 +118,9 @@ modules:
     - key: isitus-connector
       name: Is It Us? vendor status
       icons:
-        light: resource:icons;icon.svg
-        dark: resource:icons;icon.svg
+        # Search needs an absolute address here; resource: paths show a broken image. This is the app's own avatar.
+        light: https://avatar-management--avatars.us-west-2.prod.public.atl-paas.net/712020:e8b0f885-e5dc-4acb-8c75-ff6cb6ba3a67/9fb479c6-bf76-4eef-b8f0-79256d1eb1aa/128
+        dark: https://avatar-management--avatars.us-west-2.prod.public.atl-paas.net/712020:e8b0f885-e5dc-4acb-8c75-ff6cb6ba3a67/9fb479c6-bf76-4eef-b8f0-79256d1eb1aa/128
       objectTypes:
         - atlassian:document
         - atlassian:software-service
@@ -175,8 +176,6 @@ resources:
     path: ui/dist
   - key: agent-prompt
     path: prompts
-  - key: icons
-    path: resources
 permissions:
   scopes:
     - storage:app
