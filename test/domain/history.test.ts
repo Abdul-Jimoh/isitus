@@ -58,7 +58,7 @@ describe('buildHistory', () => {
     expect(h.minutesLost).toBe(90 + 10200);
     expect(h.openCount).toBe(1);
     expect(h.headline).toBe(
-      'Vendors were the likely cause of 2 of your 4 incidents in the last 30 days. 1 more had vendor trouble outside the affected services.',
+      'Vendors were the likely cause of 2 of your 4 incidents in the last 30 days. 1 more had vendor trouble that may be unrelated.',
     );
     expect(h.rows.map((r) => r.issueKey)).toEqual(['ITO-4', 'ITO-3', 'ITO-2', 'ITO-1']);
   });
@@ -95,7 +95,7 @@ describe('buildHistory', () => {
   it('does not say "more" when no incident was likely upstream', () => {
     const partial = records.filter((r) => r.verdict === 'partial').slice(0, 1);
     expect(buildHistory(partial, issues, period, now).headline).toBe(
-      'Vendors were the likely cause of 0 of your 1 incident in the last 30 days. 1 had vendor trouble outside the affected services.',
+      'Vendors were the likely cause of 0 of your 1 incident in the last 30 days. 1 had vendor trouble that may be unrelated.',
     );
   });
 

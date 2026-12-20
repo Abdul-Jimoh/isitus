@@ -163,7 +163,7 @@ export function HistoryPage() {
                           <tr>
                             <th scope="col">Vendor</th>
                             <th scope="col">Likely cause of</th>
-                            <th scope="col">Trouble elsewhere</th>
+                            <th scope="col">Partial</th>
                             <th scope="col" className="num">Time lost</th>
                           </tr>
                         </thead>
