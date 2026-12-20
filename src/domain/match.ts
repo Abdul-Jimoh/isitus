@@ -14,6 +14,28 @@ export const WINDOW = {
   resolvedBeforeAlertMs: 15 * 60_000,
 } as const;
 
+/**
+ * Vendor incidents that were already open long before the alert. Many vendors keep small, local problems
+ * open for hours or days (a delay at one carrier, one region). Those are real, but rarely the cause of a new
+ * alert, so they can make the verdict Partial but not Likely upstream.
+ */
+export const LONG_RUNNING = {
+  /** A minor, maintenance or unrated incident that started this long before the alert. */
+  minorMs: 3 * 3_600_000,
+  /** Any incident, whatever its impact, that started this long before the alert. */
+  anyMs: 3 * 86_400_000,
+} as const;
+
+/** True when the vendor incident had been open long enough before the alert that it may be unrelated. */
+export function isLongRunning(f: Pick<Finding, 'impact' | 'minutesBeforeAlert'>): boolean {
+  const ms = f.minutesBeforeAlert * 60_000;
+  if (ms > LONG_RUNNING.anyMs) return true;
+  return ms > LONG_RUNNING.minorMs && (impactRank[f.impact] ?? 0) < 3;
+}
+
+/** A finding that can make the verdict Likely upstream: on the team's services, and not long-running. */
+export const isStrong = (f: Pick<Finding, 'kind' | 'longRunning'>) => f.kind !== 'other-component' && !f.longRunning;
+
 export interface VendorEvidence {
   vendor: Vendor;
   components: VendorComponent[];
@@ -56,6 +78,8 @@ export interface Finding {
   /** The named components that are mapped to the hit services. Missing on verdicts stored before this was recorded. */
   hitComponentNames?: string[];
   services: { id: string; name: string; ownerTeam: string | null }[];
+  /** Open since long before the alert (see LONG_RUNNING), so it may be unrelated. Missing on verdicts stored before this was recorded. */
+  longRunning?: boolean;
 }
 
 export interface MatchResult {
@@ -87,7 +111,8 @@ export const isLinked = (mapping: ComponentMapping, services: readonly Service[]
  *
  * With no affected services on the alert, any mapped component counts as the team's. When the alert names
  * services that are not set up, nothing counts as the team's, so the verdict is Partial at most. Vendors with
- * no component mapped to any service are skipped: the team has not said it depends on them.
+ * no component mapped to any service are skipped: the team has not said it depends on them. A long-running
+ * vendor incident (see LONG_RUNNING) on the team's services gives Partial, not Likely upstream.
  */
 export function matchAlert(alert: Alert, vendors: readonly VendorEvidence[], services: readonly Service[]): MatchResult {
   const alertMs = Date.parse(alert.at);
@@ -118,6 +143,7 @@ export function matchAlert(alert: Alert, vendors: readonly VendorEvidence[], ser
       if (!kind) continue;
 
       const serviceIds = kind === 'vendor-wide' ? vendorServices : hitServices;
+      const minutesBeforeAlert = Math.round((alertMs - Date.parse(incident.startedAt)) / 60_000);
       findings.push({
         kind,
         vendorId: v.vendor.id,
@@ -129,25 +155,27 @@ export function matchAlert(alert: Alert, vendors: readonly VendorEvidence[], ser
         status: incident.status,
         startedAt: incident.startedAt,
         resolvedAt: incident.resolvedAt,
-        minutesBeforeAlert: Math.round((alertMs - Date.parse(incident.startedAt)) / 60_000),
+        minutesBeforeAlert,
         componentNames: names(incident.componentIds),
         hitComponentNames: names(incident.componentIds.filter((cid) => (v.mapping[cid] ?? []).some(relevant))),
         services: [...serviceIds]
           .map((sid) => serviceById.get(sid)!)
           .map((s) => ({ id: s.id, name: s.name, ownerTeam: s.ownerTeam })),
+        longRunning: isLongRunning({ impact: incident.impact, minutesBeforeAlert }),
       });
     }
   }
 
   findings.sort(
     (a, b) =>
+      Number(isStrong(b)) - Number(isStrong(a)) ||
       kindRank[b.kind] - kindRank[a.kind] ||
       (impactRank[b.impact] ?? 0) - (impactRank[a.impact] ?? 0) ||
       Math.abs(a.minutesBeforeAlert) - Math.abs(b.minutesBeforeAlert) ||
       a.incidentId.localeCompare(b.incidentId),
   );
 
-  const verdict: Verdict = findings.some((f) => f.kind !== 'other-component')
+  const verdict: Verdict = findings.some(isStrong)
     ? 'likely-upstream'
     : findings.length
       ? 'partial'

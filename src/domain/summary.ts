@@ -1,9 +1,9 @@
-import type { Finding, MatchResult } from './match';
+import { isStrong, type Finding, type MatchResult } from './match';
 import { impactText } from './statuspage';
 
 export const VERDICT_TITLE = {
   'likely-upstream': 'Likely upstream',
-  partial: 'Partial: vendor trouble outside your mapped services',
+  partial: 'Partial: vendor trouble that may not explain this',
   'no-vendor-issue': 'No vendor issue',
 } as const;
 
@@ -81,6 +81,7 @@ export function findingLine(f: Finding, alertAt: string, reference?: string): st
         : `${f.vendorName} named no components, and none of its components are mapped to these services.`,
     );
   }
+  if (f.longRunning && f.kind !== 'other-component') parts.push('It was open long before this incident, so it may be unrelated.');
   parts.push(`Vendor record: ${f.url}`);
   return parts.join(' ');
 }
@@ -95,6 +96,10 @@ export function headline(r: MatchResult, c: Coverage = {}): string {
   if (r.verdict === 'no-vendor-issue') {
     const around = `a problem around ${hhmm(r.alertAt)}. Look inward first.`;
     return r.vendorsChecked === 1 ? `Your linked vendor did not report ${around}` : `None of your ${r.vendorsChecked} linked vendors reported ${around}`;
+  }
+  if (r.verdict === 'partial' && top!.longRunning && top!.kind !== 'other-component') {
+    const opened = top!.minutesBeforeAlert > 0 ? `${plural(top!.minutesBeforeAlert, 'minute')} before your first alert` : 'before your first alert';
+    return `${top!.vendorName} has had "${top!.incidentName}" open since ${opened}. It affects ${serviceList(top!)}, but a ${impactText(top!.impact)} incident open that long may be unrelated. Check whether it matches what you see.`;
   }
   if (r.verdict === 'partial') {
     return `${top!.vendorName} reports trouble around this time, but not on components mapped to the affected services. Check whether you depend on them.`;

@@ -1,12 +1,12 @@
 {
   "generatedFrom": "test/fixtures (see SOURCES.txt)",
   "total": {
-    "truePositive": 1012,
-    "falseNegative": 0,
+    "truePositive": 973,
+    "falseNegative": 39,
     "falseAlarm": 640,
     "trueNegative": 1244
   },
-  "detectionRatePct": 100,
+  "detectionRatePct": 96.1,
   "falseAlarmRatePct": 34,
   "vendors": [
     {
@@ -14,8 +14,8 @@
       "incidents": 50,
       "replayed": 50,
       "vendorLevelOnly": 14,
-      "truePositive": 151,
-      "falseNegative": 0,
+      "truePositive": 150,
+      "falseNegative": 1,
       "falseAlarm": 103,
       "trueNegative": 193,
       "byOffset": {
@@ -68,8 +68,8 @@
           "trueNegative": 46
         },
         "3 days after start": {
-          "truePositive": 2,
-          "falseNegative": 0,
+          "truePositive": 1,
+          "falseNegative": 1,
           "falseAlarm": 2,
           "trueNegative": 43
         }
@@ -80,8 +80,8 @@
       "incidents": 25,
       "replayed": 25,
       "vendorLevelOnly": 25,
-      "truePositive": 113,
-      "falseNegative": 0,
+      "truePositive": 98,
+      "falseNegative": 15,
       "falseAlarm": 32,
       "trueNegative": 78,
       "byOffset": {
@@ -116,26 +116,26 @@
           "trueNegative": 2
         },
         "2 h after resolution": {
-          "truePositive": 8,
-          "falseNegative": 0,
+          "truePositive": 1,
+          "falseNegative": 7,
           "falseAlarm": 0,
           "trueNegative": 17
         },
         "6 h before start": {
-          "truePositive": 9,
-          "falseNegative": 0,
+          "truePositive": 4,
+          "falseNegative": 5,
           "falseAlarm": 0,
           "trueNegative": 16
         },
         "1 day before start": {
-          "truePositive": 6,
-          "falseNegative": 0,
+          "truePositive": 4,
+          "falseNegative": 2,
           "falseAlarm": 0,
           "trueNegative": 19
         },
         "3 days after start": {
-          "truePositive": 2,
-          "falseNegative": 0,
+          "truePositive": 1,
+          "falseNegative": 1,
           "falseAlarm": 0,
           "trueNegative": 21
         }
@@ -146,8 +146,8 @@
       "incidents": 50,
       "replayed": 50,
       "vendorLevelOnly": 0,
-      "truePositive": 173,
-      "falseNegative": 0,
+      "truePositive": 156,
+      "falseNegative": 17,
       "falseAlarm": 100,
       "trueNegative": 155,
       "byOffset": {
@@ -182,26 +182,26 @@
           "trueNegative": 1
         },
         "2 h after resolution": {
-          "truePositive": 2,
-          "falseNegative": 0,
+          "truePositive": 1,
+          "falseNegative": 1,
           "falseAlarm": 2,
           "trueNegative": 40
         },
         "6 h before start": {
-          "truePositive": 7,
-          "falseNegative": 0,
+          "truePositive": 2,
+          "falseNegative": 5,
           "falseAlarm": 0,
           "trueNegative": 43
         },
         "1 day before start": {
-          "truePositive": 6,
-          "falseNegative": 0,
+          "truePositive": 1,
+          "falseNegative": 5,
           "falseAlarm": 0,
           "trueNegative": 44
         },
         "3 days after start": {
-          "truePositive": 6,
-          "falseNegative": 0,
+          "truePositive": 0,
+          "falseNegative": 6,
           "falseAlarm": 1,
           "trueNegative": 27
         }
@@ -212,8 +212,8 @@
       "incidents": 50,
       "replayed": 50,
       "vendorLevelOnly": 2,
-      "truePositive": 139,
-      "falseNegative": 0,
+      "truePositive": 138,
+      "falseNegative": 1,
       "falseAlarm": 107,
       "trueNegative": 202,
       "byOffset": {
@@ -260,8 +260,8 @@
           "trueNegative": 48
         },
         "1 day before start": {
-          "truePositive": 1,
-          "falseNegative": 0,
+          "truePositive": 0,
+          "falseNegative": 1,
           "falseAlarm": 0,
           "trueNegative": 49
         },
@@ -344,8 +344,8 @@
       "incidents": 50,
       "replayed": 50,
       "vendorLevelOnly": 3,
-      "truePositive": 158,
-      "falseNegative": 0,
+      "truePositive": 157,
+      "falseNegative": 1,
       "falseAlarm": 95,
       "trueNegative": 197,
       "byOffset": {
@@ -392,8 +392,8 @@
           "trueNegative": 49
         },
         "1 day before start": {
-          "truePositive": 1,
-          "falseNegative": 0,
+          "truePositive": 0,
+          "falseNegative": 1,
           "falseAlarm": 1,
           "trueNegative": 48
         },
@@ -410,8 +410,8 @@
       "incidents": 50,
       "replayed": 50,
       "vendorLevelOnly": 0,
-      "truePositive": 160,
-      "falseNegative": 0,
+      "truePositive": 156,
+      "falseNegative": 4,
       "falseAlarm": 102,
       "trueNegative": 188,
       "byOffset": {
@@ -446,20 +446,20 @@
           "trueNegative": 2
         },
         "2 h after resolution": {
-          "truePositive": 2,
-          "falseNegative": 0,
+          "truePositive": 1,
+          "falseNegative": 1,
           "falseAlarm": 0,
           "trueNegative": 48
         },
         "6 h before start": {
-          "truePositive": 5,
-          "falseNegative": 0,
+          "truePositive": 4,
+          "falseNegative": 1,
           "falseAlarm": 0,
           "trueNegative": 45
         },
         "1 day before start": {
-          "truePositive": 4,
-          "falseNegative": 0,
+          "truePositive": 2,
+          "falseNegative": 2,
           "falseAlarm": 1,
           "trueNegative": 45
         },

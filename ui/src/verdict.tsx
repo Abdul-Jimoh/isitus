@@ -2,7 +2,7 @@ import React, { useMemo, type ReactNode } from 'react';
 import { VERDICT_LABEL } from '../../src/domain/history';
 import { NOT_CHECKED_TITLE } from '../../src/domain/summary';
 import { timelineLayout } from '../../src/domain/timeline';
-import type { Finding, Verdict } from '../../src/domain/match';
+import { isStrong, type Finding, type Verdict } from '../../src/domain/match';
 import { ExternalLink } from './kit';
 
 const CARD: Record<Verdict, { bg: string; chip: string; chipText: string }> = {
@@ -22,7 +22,8 @@ const hhmm = (iso: string) => `${new Date(iso).toISOString().slice(11, 16)} UTC`
 function relative(f: Finding) {
   const m = f.minutesBeforeAlert;
   const span = Math.abs(m) >= 120 ? `${Math.round(Math.abs(m) / 60)} h` : `${Math.abs(m)} min`;
-  return m >= 0 ? `started ${span} before the alert` : `started ${span} after the alert`;
+  if (m < 0) return `started ${span} after the alert`;
+  return f.longRunning ? `open ${span} before the alert, so it may be unrelated` : `started ${span} before the alert`;
 }
 
 /** Neutral, for an incident that could not be compared with any vendor. */
@@ -137,7 +138,7 @@ export function Evidence({ findings, rest }: { findings: readonly Finding[]; res
       <span className="small strong muted">Evidence</span>
       {shown.map((f) => (
         <div key={`${f.vendorId}:${f.incidentId}`} className="row" style={{ alignItems: 'flex-start', gap: 10 }}>
-          <span className={`dot ${f.kind === 'other-component' ? '' : 'danger'}`} style={{ marginTop: 6 }} aria-hidden="true" />
+          <span className={`dot ${isStrong(f) ? 'danger' : ''}`} style={{ marginTop: 6 }} aria-hidden="true" />
           <div className="stack" style={{ gap: 2 }}>
             <ExternalLink href={f.url}>
               {f.vendorName}: {f.incidentName}

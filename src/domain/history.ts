@@ -1,4 +1,4 @@
-import type { Finding, Verdict } from './match';
+import { isStrong, type Finding, type Verdict } from './match';
 
 /** The part of a stored verdict the history page needs. */
 export interface VerdictRecord {
@@ -81,7 +81,7 @@ function blamedVendors(r: VerdictRecord): HistoryRow['vendors'] {
   const byId = new Map<string, HistoryRow['vendors'][number]>();
   if (r.verdict === 'no-vendor-issue') return [];
   for (const f of r.findings) {
-    if (r.verdict === 'likely-upstream' && f.kind === 'other-component') continue;
+    if (r.verdict === 'likely-upstream' && !isStrong(f)) continue;
     const v = byId.get(f.vendorId) ?? { id: f.vendorId, name: f.vendorName, incidents: [] };
     if (!v.incidents.some((i) => i.url === f.url)) v.incidents.push({ name: f.incidentName, url: f.url });
     byId.set(f.vendorId, v);

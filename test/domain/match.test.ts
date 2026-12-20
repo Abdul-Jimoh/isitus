@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { matchAlert, overlaps, WINDOW, type VendorEvidence } from '../../src/domain/match';
+import { isLongRunning, LONG_RUNNING, matchAlert, overlaps, WINDOW, type VendorEvidence } from '../../src/domain/match';
 import { isNotice } from '../../src/domain/statuspage';
 import { summarize } from '../../src/domain/summary';
 import type { Service, VendorIncident } from '../../src/domain/types';
@@ -117,6 +117,41 @@ describe('matchAlert', () => {
   it('uses any mapped service when the alert names none', () => {
     const r = matchAlert(alert('2026-12-14T08:58:00Z', []), [twilio([inc({})])], services);
     expect(r.verdict).toBe('likely-upstream');
+  });
+
+  it('says partial, and why, when a minor incident on the service was open for hours before the alert', () => {
+    // Real pattern: Twilio keeps single-carrier delays open for a day or more (36 of its last 45 incidents ran over 3 hours).
+    const old = inc({ name: 'SMS Delivery Receipt Delays to Cogeno Canada', startedAt: '2026-12-13T08:00:00Z' });
+    const r = matchAlert(alert('2026-12-14T08:58:00Z'), [twilio([old])], services);
+    expect(r.verdict).toBe('partial');
+    expect(r.findings[0]!.longRunning).toBe(true);
+    const text = summarize(r);
+    expect(text.title).toBe('Partial: vendor trouble that may not explain this');
+    expect(text.headline).toBe(
+      'Twilio has had "SMS Delivery Receipt Delays to Cogeno Canada" open since 25 hours before your first alert. It affects Notifications (owned by Messaging team), but a minor impact incident open that long may be unrelated. Check whether it matches what you see.',
+    );
+    expect(text.evidence[0]).toContain('It was open long before this incident, so it may be unrelated.');
+  });
+
+  it('still says likely upstream for a major incident open for hours, and for a fresh minor one beside an old one', () => {
+    const at = '2026-12-14T08:58:00Z';
+    const majorOld = inc({ impact: 'major', startedAt: '2026-12-14T02:00:00Z' });
+    expect(matchAlert(alert(at), [twilio([majorOld])], services).verdict).toBe('likely-upstream');
+    const fresh = inc({ id: 'fresh', name: 'SMS failures', startedAt: '2026-12-14T08:50:00Z' });
+    const r = matchAlert(alert(at), [twilio([inc({ startedAt: '2026-12-13T08:00:00Z' }), fresh])], services);
+    expect(r.verdict).toBe('likely-upstream');
+    expect(r.findings.map((f) => f.incidentId)).toEqual(['fresh', 'i1']);
+  });
+
+  it('draws the long-running line at 3 hours for minor incidents and 3 days for any impact', () => {
+    const h = 60;
+    expect(LONG_RUNNING).toEqual({ minorMs: 3 * 3_600_000, anyMs: 3 * 86_400_000 });
+    expect(isLongRunning({ impact: 'minor', minutesBeforeAlert: 3 * h })).toBe(false);
+    expect(isLongRunning({ impact: 'minor', minutesBeforeAlert: 3 * h + 1 })).toBe(true);
+    expect(isLongRunning({ impact: 'none', minutesBeforeAlert: 4 * h })).toBe(true);
+    expect(isLongRunning({ impact: 'major', minutesBeforeAlert: 71 * h })).toBe(false);
+    expect(isLongRunning({ impact: 'critical', minutesBeforeAlert: 72 * h + 1 })).toBe(true);
+    expect(isLongRunning({ impact: 'minor', minutesBeforeAlert: -30 })).toBe(false);
   });
 
   it('counts a vendor post shortly after the alert, but not one long after or long resolved', () => {
