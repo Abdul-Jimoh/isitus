@@ -6,9 +6,18 @@
 
 ## Try it
 
-You need to be an admin of a Jira Cloud site. There is nothing else to sign up for.
+You need to be an admin of a Jira Cloud site.
 
-1. Install the app: **installation link to be added**.
+<details>
+<summary><b>No Jira site, or want a separate one for testing? Create a free one</b></summary>
+
+1. Open [Atlassian's sign-up page for Jira Service Management](https://www.atlassian.com/try/cloud/signup?bundle=jira-service-management) and sign in or create an account.
+2. If you already have a site, choose the small **create a new workspace** link at the bottom, not **Go to workspace**.
+3. Give it any name, such as `isitus-test`. If you are asked about your team or a template, choose **IT service management**. This gives you the Incident work type that the live test below needs.
+
+</details>
+
+1. Open the [installation link](https://developer.atlassian.com/console/install/32ed8720-768f-49cd-82c7-2d5833cac61c?signature=AYABeBWSvoSP4vNa4%2FRNlPSsFRgAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBQfXg1d%2FeK1ZR2hNBHn2qIAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDF1IZhIqLPO1UW6C5QIBEIA77rN7tUJrJ9vOQ7K%2Fq97qeUCerMoaSTtDa7bStINErQDmrzt3E%2FVxcjvmV%2FhFbxyaEz%2FrHI9wFXnMjCgAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgENcxGqnt%2FeYJ2XgxYe3NHuAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMBgblo5hZvVkNLZ1eAgEQgDtqYAppa2LlQoRGh1Qs2vQ9BbHcpW2hlchHOtef4lOUpIsQacv4yrOxL29Xe8JigyrgR%2BEb4cUWxutmdwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAWi7n6KbaZZN9l8gzSw9U4YAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAz9gx65aSgNnj%2FAXDACARCAOwkMhgJ%2BNxBOeuhruQgoepjy97sx1y1h%2Ff2BdFBLIaIGVF%2FAVJk5dKc51CcLJ7VfJDTmOZld8waC8JEPAgAAAAAMAAAQAAAAAAAAAAAAAAAAAMP5nR1Qi%2FL2Atp3iHm5t5L%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADIAfy5DciIzycUDAiK9ObqgrTTEN8tg7HHR11L%2BVyh0r9ealnJybuIElqXtJpAJ7qW9mgjFDaE4oA%2FPRNk5ytMxVJ4%3D&product=jira), choose **Get app**, pick your site and approve the permissions.
 2. In Jira, open **Settings (cog) > Marketplace apps > Is It Us?**.
 3. Choose **Try a past outage**. It opens on a real GitHub outage and shows what your team would have been told.
 4. Change when your incident opened, or which part you depend on, and watch the answer change.
