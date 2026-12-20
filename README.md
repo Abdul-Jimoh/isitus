@@ -53,7 +53,7 @@ You choose your vendors from a list of 45, and link their parts (such as Twilio'
 | Answer | Meaning |
 |---|---|
 | **Likely upstream** | A vendor reported trouble, around that time, on a part your service depends on. |
-| **Partial** | A vendor you use has trouble, but not on a part linked to the affected service, or only a minor problem that was already open for more than 3 hours before your alert (any problem open for more than 3 days), so it may be unrelated. |
+| **Partial** | A vendor you use has trouble, but not on a part linked to the affected service; or only a minor or unrated problem that was already open for more than 3 hours before your alert (any problem open for more than 3 days), so it may be unrelated; or the incident names services that aren't set up in the app. |
 | **No vendor issue** | None of your linked vendors reported a problem. Look inward first. |
 
 If no vendor could be compared, because none are linked yet or a status page couldn't be read, it says **Not checked** instead.
@@ -78,7 +78,7 @@ The same answer is available in other places:
 - was open when your incident opened, or ended up to 15 minutes before, or started up to 45 minutes after; and
 - hit a part you linked to the affected service.
 
-Some vendors keep small, local problems open for a day or more: 36 of Twilio's last 45 incidents were minor and stayed open for over 3 hours, mostly delays at single carriers. Those can make the answer Partial, never Likely upstream.
+Some vendors keep small, local problems open for a day or more: 36 of Twilio's last 45 incidents were minor and stayed open for over 3 hours, mostly delays at single carriers. Minor or unrated problems open for more than 3 hours, and any problem open for more than 3 days, can make the answer Partial, never Likely upstream.
 
 The same inputs always give the same answer, and every claim links to the vendor's own record. Rovo only puts the result into words.
 
@@ -114,10 +114,10 @@ I replayed 325 real outages from seven vendors' public histories (GitHub, OpenAI
 
 What this shows:
 
-- **During an outage**, every alert was caught: 888 of 888.
+- **Around an outage's start**, from 10 minutes before the vendor posted to 30 minutes after it started, every alert was caught: 888 of 888.
 - **Far from any outage**, 9 of 1,193 alerts were wrongly blamed on a vendor.
-- **The 39 misses** are alerts that landed inside a different, older outage: a minor one that had been open for over 3 hours. The app says Partial there on purpose, because such outages are rarely the cause of a new alert. The replay counts them as misses anyway.
-- **20 to 40 minutes before a vendor's outage starts**, the app blames the vendor most of the time. That is a choice: most vendors record the start as the moment they post (48 of GitHub's last 50 incidents, 49 of Jira's), so customers often notice first. The app accepts outages that start up to 45 minutes after your alert, and pays for it here.
+- **The 39 misses** are alerts that landed inside a different, older outage that had been open a long time: 35 inside minor or unrated outages open for over 3 hours, and 4 inside a major Jira outage open for over 5 days. The app says Partial there on purpose, because such outages are rarely the cause of a new alert. The replay counts them as misses anyway.
+- **20 to 40 minutes before a vendor's outage starts**, the app blames the vendor most of the time. That is a choice: most vendors record the start within seconds of their first post (all of GitHub's last 50 incidents, 49 of Jira's), so customers often notice first. The app accepts outages that start up to 45 minutes after your alert, and pays for it here.
 
 The alert times are simulated, so this measures the rules, not a year of real use. On a live test during Vercel's real CDN outage on 20 December 2026, the internal note appeared 7 seconds after the incident was created.
 

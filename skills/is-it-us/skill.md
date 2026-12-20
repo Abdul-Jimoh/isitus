@@ -34,7 +34,7 @@ It returns one of three verdicts, then each matching vendor incident with its st
 | Verdict | Meaning | What to do |
 |---|---|---|
 | **Likely upstream** | A vendor reported an incident on a component this service depends on, around that time. | Hold risky changes such as rollbacks and restarts until you have read the vendor's record. Tell the user it is likely the vendor, with the link. This is strong evidence, not proof. |
-| **Partial** | A vendor the team uses has trouble, but not on components mapped to this service, or only in a minor incident open for more than 3 hours (any incident open more than 3 days) before the alert. | Check whether the service really uses the components named, or whether the old incident matches the symptoms. Keep debugging locally. |
+| **Partial** | A vendor the team uses has trouble, but not on components mapped to this service, or only in a minor, maintenance or unrated incident open for more than 3 hours (any incident open more than 3 days) before the alert. | Check whether the service really uses the components named, or whether the old incident matches the symptoms. Keep debugging locally. |
 | **No vendor issue** | No linked vendor reports a problem around that time. | Debug the team's own code and infrastructure. |
 
 It says **Not checked** instead when no vendor could be compared: none are linked to a service, or
