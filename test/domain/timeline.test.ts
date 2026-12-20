@@ -21,7 +21,7 @@ describe('timelineLayout', () => {
     expect(bar.left + bar.width).toBeCloseTo(100, 5);
     expect(bar.clippedEnd).toBe(true);
     expect(bar.clippedStart).toBe(false);
-    expect(t.ticks.map((x) => x.label)).toEqual(['−35 min', 'alert', '+30 min', '+60 min']);
+    expect(t.ticks.map((x) => x.label)).toEqual(['−35 min', 'alert', '+30 min', '+1 h']);
   });
 
   it('reaches back to early incidents, at most six hours, and marks clipping', () => {
@@ -32,7 +32,7 @@ describe('timelineLayout', () => {
     );
     expect(t.start).toBe('2026-12-17T08:00:00.000Z');
     expect(t.bars[0]).toMatchObject({ clippedStart: true, clippedEnd: false, left: 0, onService: false });
-    expect(t.ticks.map((x) => x.label)).toEqual(['−6 h', '−3 h', 'alert', '+60 min']);
+    expect(t.ticks.map((x) => x.label)).toEqual(['−6 h', '−3 h', 'alert', '+1 h']);
   });
 
   it('keeps very short incidents visible', () => {

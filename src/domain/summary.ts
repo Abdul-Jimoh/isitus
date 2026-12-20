@@ -9,19 +9,22 @@ export const VERDICT_TITLE = {
 const hhmm = (iso: string) => `${new Date(iso).toISOString().slice(11, 16)} UTC`;
 const day = (iso: string) => new Date(iso).toISOString().slice(0, 10);
 
+function distance(f: Finding, reference: string): string {
+  const m = f.minutesBeforeAlert;
+  if (m === 0) return `the same minute as ${reference}`;
+  return `${plural(Math.abs(m), 'minute')} ${m > 0 ? 'before' : 'after'} ${reference}`;
+}
+
 /** reference names the moment compared against: the incident's first alert, or the time an MCP client asked about. */
 export function timing(f: Finding, alertAt: string, reference = 'your first alert'): string {
-  const m = f.minutesBeforeAlert;
   const when = day(f.startedAt) === day(alertAt) ? hhmm(f.startedAt) : `${day(f.startedAt)} ${hhmm(f.startedAt)}`;
-  if (m > 0) return `at ${when}, ${plural(m, 'minute')} before ${reference}`;
-  if (m < 0) return `at ${when}, ${plural(-m, 'minute')} after ${reference}`;
-  return `at ${when}, the same minute as ${reference}`;
+  return `at ${when}, ${distance(f, reference)}`;
 }
 
 const plural = (n: number, word: string) => {
   if (n >= 120 && word === 'minute') {
     const h = Math.round(n / 60);
-    return `${h} hours`;
+    return h >= 48 ? `${Math.round(h / 24)} days` : `${h} hours`;
   }
   return `${n} ${word}${n === 1 ? '' : 's'}`;
 };
@@ -34,7 +37,8 @@ export function findingLine(f: Finding, alertAt: string, reference?: string): st
   const state = f.resolvedAt ? `resolved ${hhmm(f.resolvedAt)}` : f.status;
   const parts = [`${f.vendorName} reported "${f.incidentName}" (${f.impact} impact, ${state}) ${timing(f, alertAt, reference)}.`];
   if (f.kind === 'service') {
-    parts.push(`Affected: ${serviceList(f)}${f.componentNames.length ? `, through ${f.componentNames.join(', ')}` : ''}.`);
+    const through = f.hitComponentNames ?? f.componentNames;
+    parts.push(`Affected: ${serviceList(f)}${through.length ? `, through ${through.join(', ')}` : ''}.`);
   } else if (f.kind === 'vendor-wide') {
     parts.push(`${f.vendorName} named no components; your services that depend on it: ${serviceList(f)}.`);
   } else {
@@ -56,7 +60,10 @@ export function headline(r: MatchResult): string {
   if (r.verdict === 'partial') {
     return `${top!.vendorName} reports trouble around this time, but not on components mapped to the affected services. Check whether you depend on them.`;
   }
-  return findingLine(top!, r.alertAt).split(' Vendor record:')[0]!;
+  const reported = `${top!.vendorName} reported "${top!.incidentName}" ${distance(top!, 'your first alert')}.`;
+  return top!.kind === 'service'
+    ? `${reported} It affects ${serviceList(top!)}.`
+    : `${reported} It named no components; ${serviceList(top!)} ${top!.services.length === 1 ? 'depends' : 'depend'} on ${top!.vendorName}.`;
 }
 
 export interface VerdictText {

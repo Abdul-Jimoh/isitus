@@ -49,7 +49,10 @@ export interface Finding {
   resolvedAt: string | null;
   /** Positive when the vendor incident started before the alert. */
   minutesBeforeAlert: number;
+  /** Every component the vendor named. */
   componentNames: string[];
+  /** The named components that are mapped to the hit services. Missing on verdicts stored before this was recorded. */
+  hitComponentNames?: string[];
   services: { id: string; name: string; ownerTeam: string | null }[];
 }
 
@@ -92,6 +95,7 @@ export function matchAlert(alert: Alert, vendors: readonly VendorEvidence[], ser
     // A vendor with nothing mapped is watched but not depended on: its incidents are not evidence.
     const dependedOn = Object.values(v.mapping).some((ids) => ids.some((sid) => serviceById.has(sid)));
     if (!dependedOn) continue;
+    const names = (ids: readonly string[]) => ids.map((cid) => byId.get(cid)?.name).filter((n): n is string => Boolean(n));
     for (const incident of v.incidents) {
       if (!isIncident(incident) || !overlaps(incident, alertMs)) continue;
       const hitServices = new Set(incident.componentIds.flatMap((cid) => v.mapping[cid] ?? []).filter(relevant));
@@ -115,7 +119,8 @@ export function matchAlert(alert: Alert, vendors: readonly VendorEvidence[], ser
         startedAt: incident.startedAt,
         resolvedAt: incident.resolvedAt,
         minutesBeforeAlert: Math.round((alertMs - Date.parse(incident.startedAt)) / 60_000),
-        componentNames: incident.componentIds.map((cid) => byId.get(cid)?.name).filter((n): n is string => Boolean(n)),
+        componentNames: names(incident.componentIds),
+        hitComponentNames: names(incident.componentIds.filter((cid) => (v.mapping[cid] ?? []).some(relevant))),
         services: [...serviceIds]
           .map((sid) => serviceById.get(sid)!)
           .map((s) => ({ id: s.id, name: s.name, ownerTeam: s.ownerTeam })),

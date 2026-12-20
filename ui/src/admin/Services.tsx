@@ -115,7 +115,7 @@ export function ServicesPage({ onOpenVendor, onChanged }: { onOpenVendor: (vendo
                 </span>
               </div>
             ) : (
-              <div className="banner success grow" style={{ minWidth: 320 }}>
+              <div className="banner success grow" style={{ minWidth: 320, alignItems: 'center' }}>
                 <span>
                   <b>Every service has at least one vendor mapped.</b>
                 </span>

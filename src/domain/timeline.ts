@@ -71,7 +71,7 @@ export function timelineLayout(findings: readonly Finding[], alertAt: string, no
     ...(before >= 60 * MIN ? [{ at: pct(alert - Math.round(before / 2 / MIN) * MIN), label: rel(-Math.round(before / 2 / MIN) * MIN) }] : []),
     { at: pct(alert), label: 'alert' },
     ...(100 - pct(alert + 30 * MIN) >= TICK_GAP ? [{ at: pct(alert + 30 * MIN), label: '+30 min' }] : []),
-    { at: 100, label: '+60 min' },
+    { at: 100, label: '+1 h' },
   ];
   const wl = pct(alert - WINDOW.resolvedBeforeAlertMs);
   return {

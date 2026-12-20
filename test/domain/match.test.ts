@@ -49,10 +49,19 @@ describe('matchAlert', () => {
     expect(r.verdict).toBe('likely-upstream');
     const text = summarize(r);
     expect(text.title).toBe('Likely upstream');
-    expect(text.headline).toContain('Twilio reported "SMS delivery delays"');
-    expect(text.headline).toContain('at 08:52 UTC, 6 minutes before your first alert');
-    expect(text.headline).toContain('Affected: Notifications (owned by Messaging team), through SMS');
+    expect(text.headline).toBe(
+      'Twilio reported "SMS delivery delays" 6 minutes before your first alert. It affects Notifications (owned by Messaging team).',
+    );
+    expect(text.evidence[0]).toContain('at 08:52 UTC, 6 minutes before your first alert');
+    expect(text.evidence[0]).toContain('Affected: Notifications (owned by Messaging team), through SMS.');
     expect(text.evidence[0]).toContain('Vendor record: https://status.twilio.com/incidents/i1');
+  });
+
+  it('names only the mapped components a service is hit through, not every component of the incident', () => {
+    const r = matchAlert(alert('2026-12-14T08:58:00Z'), [twilio([inc({ componentIds: ['voice', 'sms'] })])], services);
+    expect(r.findings[0]!.componentNames).toEqual(['Voice', 'SMS']);
+    expect(summarize(r).evidence[0]).toContain('through SMS.');
+    expect(summarize(r).evidence[0]).not.toContain('Voice');
   });
 
   it('ignores vendors with nothing mapped: watched is not depended on', () => {
