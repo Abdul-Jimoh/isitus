@@ -1,5 +1,6 @@
 import api, { route } from '@forge/api';
 import { ISSUE_KEY, noteToAdf, vendorStatusForAgent, verdictForAgent } from '../domain/agent-text';
+import { internalComment } from '../jira/comment';
 import { leafComponents } from '../domain/statuspage';
 import { checkIssue, visibleIssue } from '../incident/run';
 import { repo } from '../storage/repo';
@@ -71,7 +72,7 @@ export async function addIncidentNoteAction(payload: ActionPayload): Promise<str
   const res = await api.asUser().requestJira(route`/rest/api/3/issue/${key}/comment`, {
     method: 'POST',
     headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-    body: JSON.stringify({ body: noteToAdf(note), properties: [{ key: 'sd.public.comment', value: { internal: true } }] }),
+    body: JSON.stringify(internalComment(noteToAdf(note))),
   });
   if (!res.ok) return `Jira refused the note (${res.status}). You may not have permission to comment on ${key}.`;
   return `Added an internal note to ${key}.`;

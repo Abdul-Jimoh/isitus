@@ -1,5 +1,6 @@
 import api, { route } from '@forge/api';
 import { isIncidentType } from '../domain/incident';
+import { internalComment } from '../jira/comment';
 import { findAffectedServicesField, toServiceRefs } from '../jira/services';
 import { repo, type StoredVerdict } from '../storage/repo';
 import { forgeFetch } from '../sync/forge';
@@ -58,7 +59,7 @@ export async function checkIssue(issueIdOrKey: string, comment: CommentMode): Pr
     const post = await api.asApp().requestJira(route`/rest/api/3/issue/${issue.id}/comment`, {
       method: 'POST',
       headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ body: a.comment }),
+      body: JSON.stringify(internalComment(a.comment)),
     });
     if (post.ok) {
       commentId = ((await post.json()) as { id?: string }).id ?? null;

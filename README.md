@@ -47,7 +47,7 @@ You choose your vendors from a list of 45, and link their parts (such as Twilio'
 | **Partial** | A vendor you use has trouble, but not on a part linked to the affected service. |
 | **No vendor issue** | None of your linked vendors reported a problem. Look inward first. |
 
-Vendors often post late, so it checks again for an hour and comments if the answer changes.
+The answer is posted as an internal note, so customers don't see it. Vendors often post late, so the app checks again for an hour and comments if the answer changes.
 
 The same answer is available in other places:
 
