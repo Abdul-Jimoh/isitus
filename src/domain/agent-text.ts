@@ -1,7 +1,7 @@
 import { coverageNotes, findingLine } from './summary';
 import type { Finding, Verdict } from './match';
 import type { Indicator, VendorIncident } from './types';
-import { isIncident } from './statuspage';
+import { impactText, isIncident } from './statuspage';
 
 export interface VerdictRecord {
   issueKey: string;
@@ -49,7 +49,7 @@ export function vendorStatusForAgent(rows: readonly VendorStatusRow[]): string {
       const incidents = r.activeIncidents.filter(isIncident);
       const head = `${r.name}: ${r.description || r.indicator} (${r.mappedComponents} components mapped to your services; status page ${r.statusPageUrl}; checked ${r.checkedAt ?? 'never'}).`;
       if (!incidents.length) return `${head} No open incidents.`;
-      return [head, ...incidents.slice(0, 5).map((i) => `- "${i.name}" (${i.impact} impact, ${i.status}, started ${i.startedAt}): ${i.url}`)].join('\n');
+      return [head, ...incidents.slice(0, 5).map((i) => `- "${i.name}" (${impactText(i.impact)}, ${i.status}, started ${i.startedAt}): ${i.url}`)].join('\n');
     })
     .join('\n');
 }

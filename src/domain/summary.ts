@@ -1,4 +1,5 @@
 import type { Finding, MatchResult } from './match';
+import { impactText } from './statuspage';
 
 export const VERDICT_TITLE = {
   'likely-upstream': 'Likely upstream',
@@ -61,7 +62,7 @@ const serviceList = (f: Finding) =>
 /** One line per finding; every line carries the vendor's own record link. */
 export function findingLine(f: Finding, alertAt: string, reference?: string): string {
   const state = f.resolvedAt ? `resolved ${hhmm(f.resolvedAt)}` : f.status;
-  const parts = [`${f.vendorName} reported "${f.incidentName}" (${f.impact} impact, ${state}) ${timing(f, alertAt, reference)}.`];
+  const parts = [`${f.vendorName} reported "${f.incidentName}" (${impactText(f.impact)}, ${state}) ${timing(f, alertAt, reference)}.`];
   if (f.kind === 'service') {
     const through = f.hitComponentNames ?? f.componentNames;
     parts.push(`Affected: ${serviceList(f)}${through.length ? `, through ${through.join(', ')}` : ''}.`);

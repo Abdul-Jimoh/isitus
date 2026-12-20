@@ -103,7 +103,7 @@ export function matchAlert(alert: Alert, vendors: readonly VendorEvidence[], ser
     vendorsChecked++;
     const names = (ids: readonly string[]) => ids.map((cid) => byId.get(cid)?.name).filter((n): n is string => Boolean(n));
     for (const incident of v.incidents) {
-      if (!isIncident(incident) || !overlaps(incident, alertMs)) continue;
+      if (!isIncident(incident, alertMs) || !overlaps(incident, alertMs)) continue;
       const hitServices = new Set(incident.componentIds.flatMap((cid) => v.mapping[cid] ?? []).filter(relevant));
       let kind: MatchKind | null = null;
       if (hitServices.size) kind = 'service';

@@ -5,6 +5,8 @@ import {
   StatusPageFormatError,
   groupComponents,
   leafComponents,
+  isIncident,
+  isNotice,
   isRetiredPage,
   parseIncident,
   parseIncidents,
@@ -100,6 +102,26 @@ describe('active incident links', () => {
     const s = parseSummary({ ...summary, incidents: [past] });
     expect(s.activeIncidents[0]!.url).toBe(`${s.url.replace(/\/+$/, '')}/incidents/${past.id}`);
     expect(s.activeIncidents[0]!.url.startsWith('https://')).toBe(true);
+  });
+});
+
+describe('isNotice', () => {
+  it('treats real outages rated "no impact" as incidents, from the vendors\' own history', () => {
+    const jira = parseIncidents(fixture('jira-software-incidents.json'), 'https://jira-software.status.atlassian.com');
+    const sentry = parseIncidents(fixture('sentry-incidents.json'), 'https://status.sentry.io');
+    for (const name of ['Authentication service degraded.', 'Spans, logs and metrics ingestion stopped']) {
+      const i = [...jira, ...sentry].find((x) => x.name === name)!;
+      expect(i.impact).toBe('none');
+      expect(isIncident(i, Date.parse(i.startedAt) + 5 * 60_000)).toBe(true);
+    }
+  });
+
+  it('treats a pinned notice as a notice, by its wording or by staying open for days', () => {
+    const base = { impact: 'none' as const, componentIds: [], resolvedAt: null, startedAt: '2026-11-04T00:00:00Z', updates: [] };
+    expect(isNotice({ ...base, name: 'Cloudflare Status is available at www.cloudflarestatus.com' })).toBe(true);
+    expect(isNotice({ ...base, name: 'Elevated errors' }, Date.parse('2026-11-04T01:00:00Z'))).toBe(false);
+    expect(isNotice({ ...base, name: 'Elevated errors' }, Date.parse('2026-11-10T00:00:00Z'))).toBe(true);
+    expect(isNotice({ ...base, impact: 'minor', name: 'Our status page has moved' })).toBe(false);
   });
 });
 

@@ -58,7 +58,7 @@ describe('historyForTool', () => {
         inc('old', '2026-10-01T00:00:00Z', '2026-10-01T01:00:00Z'),
         inc('a', '2026-12-10T10:00:00Z', '2026-12-10T10:45:00Z', 'major'),
         inc('b', '2026-12-17T11:30:00Z', null),
-        inc('notice', '2026-12-15T10:00:00Z', null, 'none'),
+        { ...inc('notice', '2026-12-15T10:00:00Z', null, 'none'), name: 'Our status page has moved' },
         inc('maint', '2026-12-14T10:00:00Z', '2026-12-14T12:00:00Z', 'maintenance'),
       ],
       30,

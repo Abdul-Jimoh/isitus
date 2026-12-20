@@ -1,4 +1,4 @@
-import { leafComponents } from './statuspage';
+import { isIncident, leafComponents } from './statuspage';
 import type { ComponentMapping, ComponentStatus, Service, VendorComponent, VendorIncident } from './types';
 
 export interface CoverageVendor {
@@ -44,7 +44,7 @@ export function coverageGrid(services: readonly Service[], vendors: readonly Ven
       cells[v.id] = {
         components: mine.map((c) => ({ name: c.name, status: c.status })).sort((a, b) => a.name.localeCompare(b.name)),
         incidents: v.activeIncidents
-          .filter((i) => i.impact !== 'none' && i.componentIds.some((id) => ids.has(id)))
+          .filter((i) => isIncident(i) && i.componentIds.some((id) => ids.has(id)))
           .map((i) => ({ name: i.name, url: i.url })),
       };
     }

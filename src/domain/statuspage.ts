@@ -169,12 +169,34 @@ const SEVERITY: Record<ComponentStatus, number> = {
 
 export const statusSeverity = (s: ComponentStatus): number => SEVERITY[s];
 
-/** Vendors pin impact-"none" posts (moved pages, notices); they are not evidence of trouble. */
-export const isIncident = (i: { impact: string }) => i.impact !== 'none';
+/** The parts of a vendor post that tell a notice from an incident; summaries the UI holds may carry fewer. */
+type PostLike = Pick<VendorIncident, 'impact'> & Partial<Pick<VendorIncident, 'componentIds' | 'resolvedAt' | 'startedAt' | 'name' | 'updates'>>;
+
+const NOTICE_TEXT = /\b(no longer (being )?updated|status page|has moved|is available at|welcome)\b/i;
+const PINNED_MS = 3 * 24 * 60 * 60_000;
+
+/**
+ * A post that is not evidence of trouble: a notice the vendor pinned, such as "our status page has moved".
+ * Notices are rated impact "none", name no components and stay open. Many real outages are also rated
+ * "none" (Jira's five-hour sign-in failure, Sentry's stopped ingestion), so the rating alone is not enough:
+ * the post must also read like a notice, or have stayed open for days by `atMs`.
+ */
+export function isNotice(i: PostLike, atMs?: number): boolean {
+  if (i.impact !== 'none' || i.componentIds?.length || i.resolvedAt) return false;
+  if (NOTICE_TEXT.test([i.name ?? '', ...(i.updates ?? []).map((u) => u.body)].join(' '))) return true;
+  return atMs !== undefined && i.startedAt !== undefined && atMs - Date.parse(i.startedAt) > PINNED_MS;
+}
+
+/** A vendor post that counts as trouble. Pass `atMs` to also treat long-open, impact-none posts as notices. */
+export const isIncident = (i: PostLike, atMs?: number) =>
+  !isNotice(i, atMs);
+
+/** "minor impact", or "no impact rating" for posts the vendor rated "none". */
+export const impactText = (impact: string) => (impact === 'none' ? 'no impact rating' : `${impact} impact`);
 
 /**
  * True when the vendor pinned a notice saying this page is no longer updated, as Cloudflare did when it moved:
  * the old address kept answering with the status of the day it was left.
  */
 export const isRetiredPage = (active: readonly VendorIncident[]): boolean =>
-  active.some((i) => !isIncident(i) && /\bno longer (being )?updated\b/i.test([i.name, ...i.updates.map((u) => u.body)].join(' ')));
+  active.some((i) => i.impact === 'none' && /\bno longer (being )?updated\b/i.test([i.name, ...i.updates.map((u) => u.body)].join(' ')));

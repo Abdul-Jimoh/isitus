@@ -1,6 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { matchAlert, overlaps, WINDOW, type VendorEvidence } from '../../src/domain/match';
+import { isNotice } from '../../src/domain/statuspage';
 import { summarize } from '../../src/domain/summary';
 import type { Service, VendorIncident } from '../../src/domain/types';
 
@@ -94,10 +95,18 @@ describe('matchAlert', () => {
 
   it('says no vendor issue when nothing overlaps, and ignores impact-none notices', () => {
     expect(matchAlert(alert('2026-12-14T08:58:00Z'), [twilio([])], services).verdict).toBe('no-vendor-issue');
-    const notice = inc({ impact: 'none', startedAt: '2026-11-04T00:00:00Z' });
+    const notice = inc({ impact: 'none', componentIds: [], name: 'Scheduled update', startedAt: '2026-11-04T00:00:00Z' });
     const r = matchAlert(alert('2026-12-14T08:58:00Z'), [twilio([notice])], services);
     expect(r.verdict).toBe('no-vendor-issue');
     expect(summarize(r).headline).toContain('Your linked vendor did not report a problem');
+  });
+
+  it('counts a real outage the vendor rated "no impact", but not a pinned notice', () => {
+    const real = inc({ impact: 'none', name: 'Authentication service degraded.' });
+    expect(matchAlert(alert('2026-12-14T08:58:00Z'), [twilio([real])], services).verdict).toBe('likely-upstream');
+    expect(summarize(matchAlert(alert('2026-12-14T08:58:00Z'), [twilio([real])], services)).evidence[0]).toContain('(no impact rating, investigating)');
+    const moved = inc({ impact: 'none', componentIds: [], name: 'Our status page has moved', startedAt: '2026-12-14T08:00:00Z' });
+    expect(matchAlert(alert('2026-12-14T08:58:00Z'), [twilio([moved])], services).verdict).toBe('no-vendor-issue');
   });
 
   it('uses any mapped service when the alert names none', () => {
@@ -150,7 +159,7 @@ describe('matchAlert properties', () => {
         for (const f of r1.findings) {
           expect(f.url).toMatch(/^https:\/\//);
           const src = incidents.find((i) => i.id === f.incidentId && i.startedAt === f.startedAt)!;
-          expect(src.impact).not.toBe('none');
+          expect(isNotice(src, Date.parse(at))).toBe(false);
           expect(overlaps(src, Date.parse(at))).toBe(true);
         }
         expect(r1.verdict === 'no-vendor-issue').toBe(r1.findings.length === 0);

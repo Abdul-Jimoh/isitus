@@ -24,7 +24,7 @@ describe('coverageGrid', () => {
           components: [comp('c1', 'SMS', 'degraded_performance'), comp('c2', 'Verify'), comp('c3', 'Voice')],
           activeIncidents: [
             { name: 'SMS delays', url: 'https://s/1', impact: 'minor', componentIds: ['c1'] },
-            { name: 'Notice', url: 'https://s/2', impact: 'none', componentIds: ['c1'] },
+            { name: 'Our status page has moved', url: 'https://s/2', impact: 'none', componentIds: [] },
           ],
         },
         { id: 'cf', name: 'Cloudflare', mapping: {}, components: [comp('k1', 'CDN')], activeIncidents: [] },

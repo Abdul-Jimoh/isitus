@@ -47,11 +47,11 @@ describe('agent text', () => {
   it('lists open incidents per vendor and leaves out notices', () => {
     const inc = { id: 'i', name: 'SMS delays', status: 'investigating', impact: 'minor' as const, createdAt: '', startedAt: '2026-12-15T03:55:00Z', updatedAt: '', resolvedAt: null, url: 'https://x/i', componentIds: [], updates: [] };
     const t = vendorStatusForAgent([
-      { name: 'Twilio', statusPageUrl: 'https://status.twilio.com', indicator: 'minor', description: 'Minor Service Outage', activeIncidents: [inc, { ...inc, id: 'n', name: 'Notice', impact: 'none' }], mappedComponents: 12, checkedAt: null },
+      { name: 'Twilio', statusPageUrl: 'https://status.twilio.com', indicator: 'minor', description: 'Minor Service Outage', activeIncidents: [inc, { ...inc, id: 'n', name: 'Our status page has moved', impact: 'none' }], mappedComponents: 12, checkedAt: null },
       { name: 'GitHub', statusPageUrl: 'https://www.githubstatus.com', indicator: 'none', description: 'All Systems Operational', activeIncidents: [], mappedComponents: 0, checkedAt: null },
     ]);
     expect(t).toContain('"SMS delays" (minor impact');
-    expect(t).not.toContain('Notice');
+    expect(t).not.toContain('status page has moved');
     expect(t).toContain('GitHub: All Systems Operational');
     expect(t).toContain('No open incidents');
     expect(vendorStatusForAgent([])).toContain('No matching vendors');
