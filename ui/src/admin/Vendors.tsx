@@ -44,14 +44,14 @@ function Strip({ days, name }: { days: StripDay[]; name: string }) {
   const known = days.filter((d) => d.level !== 'no-record').length;
   return (
     <div className="stack" style={{ gap: 4, minWidth: 0 }}>
-      <div role="img" aria-label={`${name}: incidents on ${bad} of the last ${known} days with history`} style={{ display: 'flex', height: 28 }}>
+      <div role="img" aria-label={`${name}: incidents on ${bad} of the last ${days.length} days, with no stored history for ${days.length - known}`} style={{ display: 'flex', height: 28 }}>
         {days.map((d) => (
           <span key={d.day} className="day" data-tip={dayTitle(d)} style={{ backgroundColor: DAY_COLOR[d.level] }} />
         ))}
       </div>
       <div className="spread small faint" style={{ flexWrap: 'nowrap' }}>
         <span>90 days ago</span>
-        <span>{known ? `Incidents on ${bad} of ${known} days${known < days.length ? ' on record' : ''}` : 'No history yet'}</span>
+        <span>{known ? `Incidents on ${bad} ${bad === 1 ? 'day' : 'days'}` : 'No history yet'}</span>
         <span>Today</span>
       </div>
     </div>
