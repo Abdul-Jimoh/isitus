@@ -35,7 +35,10 @@ It returns one of three verdicts, then each matching vendor incident with its st
 |---|---|---|
 | **Likely upstream** | A vendor reported an incident on a component this service depends on, around that time. | Hold risky changes such as rollbacks and restarts until you have read the vendor's record. Tell the user it is likely the vendor, with the link. This is strong evidence, not proof. |
 | **Partial** | A vendor the team uses has trouble, but not on components mapped to this service. | Check whether the service really uses the components named. Keep debugging locally. |
-| **No vendor issue** | No watched vendor reports a problem around that time. | Debug the team's own code and infrastructure. |
+| **No vendor issue** | No linked vendor reports a problem around that time. | Debug the team's own code and infrastructure. |
+
+It says **Not checked** instead when no vendor could be compared: none are linked to a service, or
+their status could not be read. Do not treat that as the vendors being fine.
 
 A vendor incident counts if it was open at that time, ended no more than 15 minutes before, or
 started up to 45 minutes after, because vendors often post late.

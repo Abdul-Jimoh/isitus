@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { rovo, view } from '@forge/bridge';
 import { invoke } from '../../../src/frontend/api';
+import { coverageNotes, nothingChecked } from '../../../src/domain/summary';
 import { timeAgo } from '../../../src/frontend/format';
 import type { StoredVerdict } from '../../../src/storage/repo';
 import { ErrorNote, Spinner } from '../kit';
@@ -89,8 +90,14 @@ export default function PanelApp() {
 
   return (
     <div className="stack" style={{ gap: 16, padding: 2 }}>
-      <VerdictCard verdict={v.verdict} headline={v.headline}>
-        Checked {v.vendorsChecked.length} vendor{v.vendorsChecked.length === 1 ? '' : 's'} {timeAgo(v.checkedAt)}, against their own status pages.
+      <VerdictCard
+        verdict={v.verdict}
+        notChecked={nothingChecked({ verdict: v.verdict, vendorsChecked: v.vendorsChecked.length })}
+        headline={v.headline}
+      >
+        {v.vendorsChecked.length
+          ? `Checked ${v.vendorsChecked.length} vendor${v.vendorsChecked.length === 1 ? '' : 's'} ${timeAgo(v.checkedAt)}, against their own status pages.`
+          : `Last tried ${timeAgo(v.checkedAt)}.`}
         {data.recordsAt ? ` Vendor incidents below are as of ${timeAgo(data.recordsAt)}.` : ''}
       </VerdictCard>
 
@@ -99,8 +106,10 @@ export default function PanelApp() {
       <Evidence findings={v.findings} rest="in the comment" />
 
       <span className="small faint">
-        Checked {v.vendorsChecked.join(', ') || 'no vendors'}.
-        {v.staleVendors.length ? ` Live status unavailable for ${v.staleVendors.join(', ')}; used the last stored status.` : ''}
+        {[
+          ...(v.vendorsChecked.length ? [`Checked ${v.vendorsChecked.join(', ')}.`] : []),
+          ...coverageNotes({ stale: v.staleVendors, unread: v.unreadVendors, unlinked: v.unlinkedVendors }),
+        ].join(' ')}
       </span>
       {data.note ? <span className="small">{data.note}</span> : null}
       <div className="row wrap">

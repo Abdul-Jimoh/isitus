@@ -36,6 +36,9 @@ export interface StoredVerdict {
   findings: Finding[];
   vendorsChecked: string[];
   staleVendors: string[];
+  /** Missing on records saved before these were kept. */
+  unreadVendors?: string[];
+  unlinkedVendors?: string[];
   commentId: string | null;
   /** The verdict in the last comment posted; null when none was posted. Missing on older records. */
   postedVerdict?: Verdict | null;

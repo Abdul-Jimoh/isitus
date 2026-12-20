@@ -1,5 +1,6 @@
 import React, { useMemo, type ReactNode } from 'react';
 import { VERDICT_LABEL } from '../../src/domain/history';
+import { NOT_CHECKED_TITLE } from '../../src/domain/summary';
 import { timelineLayout } from '../../src/domain/timeline';
 import type { Finding, Verdict } from '../../src/domain/match';
 import { ExternalLink } from './kit';
@@ -24,12 +25,19 @@ function relative(f: Finding) {
   return m >= 0 ? `started ${span} before the alert` : `started ${span} after the alert`;
 }
 
-export function VerdictCard({ verdict, headline, children }: { verdict: Verdict; headline: string; children?: ReactNode }) {
-  const card = CARD[verdict];
+/** Neutral, for an incident that could not be compared with any vendor. */
+const NOT_CHECKED = {
+  bg: 'var(--ds-background-neutral, #f0f1f2)',
+  chip: 'var(--ds-background-neutral-bold, #292a2e)',
+  chipText: 'var(--inverse)',
+};
+
+export function VerdictCard({ verdict, notChecked, headline, children }: { verdict: Verdict; notChecked?: boolean; headline: string; children?: ReactNode }) {
+  const card = notChecked ? NOT_CHECKED : CARD[verdict];
   return (
     <div style={{ background: card.bg, borderRadius: 10, padding: 16 }} className="stack">
       <span className="loz" style={{ alignSelf: 'flex-start', background: card.chip, color: card.chipText }}>
-        {VERDICT_LABEL[verdict]}
+        {notChecked ? NOT_CHECKED_TITLE : VERDICT_LABEL[verdict]}
       </span>
       <p style={{ fontSize: 16, lineHeight: '22px', fontWeight: 600 }}>{headline}</p>
       <span className="small muted">{children}</span>

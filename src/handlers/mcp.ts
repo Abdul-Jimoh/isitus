@@ -37,7 +37,7 @@ export async function isItUsTool(payload: ToolPayload): Promise<string> {
   }
   const at = since.value.toISOString();
   const a = await assessIncident({ fetch: forgeFetch, store: repo }, { openedAt: at, affected: service ? [{ id: '', name: service }] : [] });
-  if (!a.vendorNames.length && !a.staleVendors.length) return 'No vendors are watched yet. An admin adds them on the Is It Us? settings page in Jira.';
+  if (!a.vendorNames.length && !a.unreadVendors.length && !a.unlinkedVendors.length) return 'No vendors are watched yet. An admin adds them on the Is It Us? settings page in Jira.';
   const answer = verdictForTool({
     service: service || null,
     at,
@@ -47,6 +47,8 @@ export async function isItUsTool(payload: ToolPayload): Promise<string> {
     findings: a.result.findings,
     vendorsChecked: a.vendorNames,
     staleVendors: a.staleVendors,
+    unreadVendors: a.unreadVendors,
+    unlinkedVendors: a.unlinkedVendors,
   });
   // Component status only describes the present, so it is mentioned only for recent times.
   if (now.getTime() - since.value.getTime() > 60 * 60_000) return answer;

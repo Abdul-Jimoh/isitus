@@ -60,6 +60,7 @@ export interface MatchResult {
   verdict: Verdict;
   alertAt: string;
   findings: Finding[];
+  /** Vendors with at least one component linked to a service. The others are watched but not compared. */
   vendorsChecked: number;
 }
 
@@ -73,6 +74,10 @@ export function overlaps(incident: VendorIncident, alertMs: number): boolean {
   const end = Date.parse(incident.resolvedAt);
   return Number.isNaN(end) || end >= alertMs - WINDOW.resolvedBeforeAlertMs;
 }
+
+/** True when any component of the vendor is linked to a service that still exists. */
+export const isLinked = (mapping: ComponentMapping, services: readonly Service[]): boolean =>
+  Object.values(mapping).some((ids) => ids.some((sid) => services.some((s) => s.id === sid)));
 
 /**
  * Decides whether a vendor incident explains the team's incident. Deterministic: the same inputs
@@ -89,12 +94,13 @@ export function matchAlert(alert: Alert, vendors: readonly VendorEvidence[], ser
   const relevant = (sid: string) => serviceById.has(sid) && (wanted.size === 0 || wanted.has(sid));
 
   const findings: Finding[] = [];
+  let vendorsChecked = 0;
   for (const v of vendors) {
     const byId = new Map(v.components.map((c) => [c.id, c]));
     const vendorServices = new Set(Object.values(v.mapping).flat().filter(relevant));
     // A vendor with nothing mapped is watched but not depended on: its incidents are not evidence.
-    const dependedOn = Object.values(v.mapping).some((ids) => ids.some((sid) => serviceById.has(sid)));
-    if (!dependedOn) continue;
+    if (!isLinked(v.mapping, services)) continue;
+    vendorsChecked++;
     const names = (ids: readonly string[]) => ids.map((cid) => byId.get(cid)?.name).filter((n): n is string => Boolean(n));
     for (const incident of v.incidents) {
       if (!isIncident(incident) || !overlaps(incident, alertMs)) continue;
@@ -141,5 +147,5 @@ export function matchAlert(alert: Alert, vendors: readonly VendorEvidence[], ser
     : findings.length
       ? 'partial'
       : 'no-vendor-issue';
-  return { verdict, alertAt: alert.at, findings, vendorsChecked: vendors.length };
+  return { verdict, alertAt: alert.at, findings, vendorsChecked };
 }

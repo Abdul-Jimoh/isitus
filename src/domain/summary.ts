@@ -6,6 +6,32 @@ export const VERDICT_TITLE = {
   'no-vendor-issue': 'No vendor issue',
 } as const;
 
+/** Used instead of "No vendor issue" when no vendor could be compared, so nothing looks cleared that was not. */
+export const NOT_CHECKED_TITLE = 'Not checked';
+
+/** What a check covered, by vendor name. Missing lists are from records saved before they were kept. */
+export interface Coverage {
+  /** Linked vendors whose live status could not be read; their last stored status was used. */
+  stale?: readonly string[];
+  /** Linked vendors with neither a live nor a stored status, so they were not compared at all. */
+  unread?: readonly string[];
+  /** Watched vendors with no component linked to a service. */
+  unlinked?: readonly string[];
+}
+
+/** True when the verdict rests on no vendor at all. */
+export const nothingChecked = (r: { verdict: MatchResult['verdict']; vendorsChecked: number }) =>
+  r.verdict === 'no-vendor-issue' && r.vendorsChecked === 0;
+
+/** What the reader must know about vendors that were not fully checked. Empty when there is nothing to say. */
+export function coverageNotes(c: Coverage): string[] {
+  const notes: string[] = [];
+  if (c.unread?.length) notes.push(`Could not read ${c.unread.join(', ')}, so ${c.unread.length === 1 ? 'it was' : 'they were'} not checked.`);
+  if (c.stale?.length) notes.push(`Live status was unavailable for ${c.stale.join(', ')}; the last stored status was used.`);
+  if (c.unlinked?.length) notes.push(`Not compared, because none of their components are linked to your services: ${c.unlinked.join(', ')}.`);
+  return notes;
+}
+
 const hhmm = (iso: string) => `${new Date(iso).toISOString().slice(11, 16)} UTC`;
 const day = (iso: string) => new Date(iso).toISOString().slice(0, 10);
 
@@ -52,11 +78,16 @@ export function findingLine(f: Finding, alertAt: string, reference?: string): st
   return parts.join(' ');
 }
 
-export function headline(r: MatchResult): string {
+export function headline(r: MatchResult, c: Coverage = {}): string {
   const top = r.findings[0];
+  if (nothingChecked(r)) {
+    if (c.unread?.length) return 'No linked vendor could be read, so this incident was not compared with any vendor.';
+    if (c.unlinked?.length) return 'None of your vendors are linked to a service yet, so there was nothing to compare. A Jira admin can link them in the Is It Us? settings.';
+    return 'No vendors are watched yet. A Jira admin can add them in the Is It Us? settings.';
+  }
   if (r.verdict === 'no-vendor-issue') {
     const around = `a problem around ${hhmm(r.alertAt)}. Look inward first.`;
-    return r.vendorsChecked === 1 ? `Your watched vendor did not report ${around}` : `None of your ${r.vendorsChecked} watched vendors reported ${around}`;
+    return r.vendorsChecked === 1 ? `Your linked vendor did not report ${around}` : `None of your ${r.vendorsChecked} linked vendors reported ${around}`;
   }
   if (r.verdict === 'partial') {
     return `${top!.vendorName} reports trouble around this time, but not on components mapped to the affected services. Check whether you depend on them.`;
@@ -73,10 +104,10 @@ export interface VerdictText {
   evidence: string[];
 }
 
-export function summarize(r: MatchResult, maxEvidence = 5): VerdictText {
+export function summarize(r: MatchResult, coverage: Coverage = {}, maxEvidence = 5): VerdictText {
   return {
-    title: VERDICT_TITLE[r.verdict],
-    headline: headline(r),
+    title: nothingChecked(r) ? NOT_CHECKED_TITLE : VERDICT_TITLE[r.verdict],
+    headline: headline(r, coverage),
     evidence: r.findings.slice(0, maxEvidence).map((f) => findingLine(f, r.alertAt)),
   };
 }

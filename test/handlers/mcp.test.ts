@@ -26,6 +26,8 @@ vi.mock('../../src/incident/assess', () => ({
       text: { title: 'No vendor issue', headline: 'None of your watched vendors report a problem.', evidence: [] },
       vendorNames: ['Cloudflare'],
       staleVendors: [],
+      unreadVendors: [],
+      unlinkedVendors: [],
     };
   },
 }));

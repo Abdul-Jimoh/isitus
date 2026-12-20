@@ -81,6 +81,8 @@ export async function checkIssue(issueIdOrKey: string, comment: CommentMode): Pr
     findings: a.result.findings.slice(0, 10),
     vendorsChecked: a.vendorNames,
     staleVendors: a.staleVendors,
+    unreadVendors: a.unreadVendors,
+    unlinkedVendors: a.unlinkedVendors,
     commentId,
     postedVerdict,
   };
@@ -88,7 +90,7 @@ export async function checkIssue(issueIdOrKey: string, comment: CommentMode): Pr
   if (comment === 'first') await repo.watchIncident({ issueId: issue.id, openedAt });
   console.log(
     'incident verdict',
-    JSON.stringify({ key: issue.key, verdict: verdict.verdict, findings: a.result.findings.length, affected: affected.length, stale: a.staleVendors, commented }),
+    JSON.stringify({ key: issue.key, verdict: verdict.verdict, findings: a.result.findings.length, affected: affected.length, stale: a.staleVendors, unread: a.unreadVendors, commented }),
   );
   return { kind: 'checked', verdict, changed, commented };
 }

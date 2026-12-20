@@ -1,5 +1,5 @@
 import { verdictComment, resolveServiceIds, type AdfDoc, type AffectedServiceRef } from '../domain/incident';
-import { matchAlert, type MatchResult, type VendorEvidence } from '../domain/match';
+import { isLinked, matchAlert, type MatchResult, type VendorEvidence } from '../domain/match';
 import { isRetiredPage } from '../domain/statuspage';
 import { mergeIncidents } from '../domain/snapshot';
 import { summarize, type VerdictText } from '../domain/summary';
@@ -18,17 +18,21 @@ export interface Assessment {
   result: MatchResult;
   text: VerdictText;
   comment: AdfDoc;
-  /** Every vendor whose status was checked, live or from the snapshot. */
+  /** Every linked vendor whose status was compared, live or from the snapshot. */
   vendorNames: string[];
-  /** Vendors whose live status could not be fetched; their stored snapshot was used instead. */
+  /** Linked vendors whose live status could not be fetched; their stored snapshot was used instead. */
   staleVendors: string[];
+  /** Linked vendors with neither a live nor a stored status. */
+  unreadVendors: string[];
+  /** Watched vendors with no component linked to a service. */
+  unlinkedVendors: string[];
 }
 
 /**
  * Builds the evidence for one vendor. Status is fetched live, because a vendor may post minutes
  * after the team's incident opens; the stored snapshot is the fallback and supplies older history.
  */
-async function evidenceFor(fetch: FetchLike, store: AssessStore, vendor: Vendor): Promise<{ e: VendorEvidence | null; stale: boolean }> {
+async function evidenceFor(fetch: FetchLike, store: AssessStore, vendor: Vendor): Promise<{ e: VendorEvidence | null; mapping: ComponentMapping; stale: boolean }> {
   const [mapping, stored, cached] = await Promise.all([
     store.getMapping(vendor.id),
     store.getIncidents(vendor.id),
@@ -40,12 +44,13 @@ async function evidenceFor(fetch: FetchLike, store: AssessStore, vendor: Vendor)
       fetchIncidents(fetch, vendor.source, vendor.statusPageUrl),
     ]);
     return {
+      mapping,
       e: { vendor, mapping, components: summary.components, incidents: mergeIncidents(stored, [...summary.activeIncidents, ...recent]) },
       stale: isRetiredPage(summary.activeIncidents),
     };
   } catch {
-    if (!cached) return { e: null, stale: true };
-    return { e: { vendor, mapping, components: cached.summary.components, incidents: stored }, stale: true };
+    if (!cached) return { e: null, mapping, stale: true };
+    return { mapping, e: { vendor, mapping, components: cached.summary.components, incidents: stored }, stale: true };
   }
 }
 
@@ -56,8 +61,21 @@ export async function assessIncident(
   const [vendors, services] = await Promise.all([deps.store.listVendors(), deps.store.listServices()]);
   const results = await Promise.all(vendors.map((v) => evidenceFor(deps.fetch, deps.store, v)));
   const evidence = results.flatMap((r) => (r.e ? [r.e] : []));
-  const staleVendors = vendors.filter((_, i) => results[i]!.stale).map((v) => v.name);
+  const namesWhere = (test: (r: (typeof results)[number], linked: boolean) => boolean) =>
+    vendors.filter((_, i) => test(results[i]!, isLinked(results[i]!.mapping, services))).map((v) => v.name);
+  const staleVendors = namesWhere((r, linked) => linked && r.stale && r.e !== null);
+  const unreadVendors = namesWhere((r, linked) => linked && r.e === null);
+  const unlinkedVendors = namesWhere((_, linked) => !linked);
   const result = matchAlert({ at: incident.openedAt, serviceIds: resolveServiceIds(incident.affected, services) }, evidence, services);
-  const vendorNames = evidence.map((e) => e.vendor.name);
-  return { result, text: summarize(result), comment: verdictComment(result, vendorNames), vendorNames, staleVendors };
+  const vendorNames = namesWhere((r, linked) => linked && r.e !== null);
+  const coverage = { stale: staleVendors, unread: unreadVendors, unlinked: unlinkedVendors };
+  return {
+    result,
+    text: summarize(result, coverage),
+    comment: verdictComment(result, vendorNames, coverage),
+    vendorNames,
+    staleVendors,
+    unreadVendors,
+    unlinkedVendors,
+  };
 }

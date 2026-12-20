@@ -99,5 +99,41 @@ describe('assessIncident on real Twilio history', () => {
     );
     expect(a.result.verdict).toBe('likely-upstream');
     expect(a.staleVendors).toEqual(['Twilio']);
+    expect(JSON.stringify(a.comment)).toContain('Live status was unavailable for Twilio; the last stored status was used.');
+  });
+
+  it('never shows green for a quiet vendor it could only read from storage', async () => {
+    const a = await assessIncident(
+      { fetch: down, store: store({ [WEBHOOKS]: ['s1'] }, true) },
+      { openedAt: '2020-01-01T00:00:00.000Z', affected: [] },
+    );
+    expect(a.result.verdict).toBe('no-vendor-issue');
+    expect(JSON.stringify(a.comment)).not.toContain('"success"');
+  });
+
+  it('says not checked, and names the vendor, when it could not be read at all', async () => {
+    const a = await assessIncident(
+      { fetch: down, store: store({ [WEBHOOKS]: ['s1'] }) },
+      { openedAt: minutesAfter(10), affected: [] },
+    );
+    const json = JSON.stringify(a.comment);
+    expect(a.unreadVendors).toEqual(['Twilio']);
+    expect(a.vendorNames).toEqual([]);
+    expect(json).toContain('Is It Us? Not checked');
+    expect(json).toContain('Could not read Twilio, so it was not checked.');
+    expect(json).not.toContain('"success"');
+    expect(json).not.toContain('No vendors are watched yet');
+    expect(json).not.toContain('did not report');
+  });
+
+  it('says not checked, never that no vendor reported a problem, when the vendor is not linked', async () => {
+    const a = await assessIncident({ fetch: live, store: store({}) }, { openedAt: minutesAfter(10), affected: [] });
+    const json = JSON.stringify(a.comment);
+    expect(a.unlinkedVendors).toEqual(['Twilio']);
+    expect(a.vendorNames).toEqual([]);
+    expect(json).toContain('Is It Us? Not checked');
+    expect(json).toContain('none of their components are linked to your services: Twilio');
+    expect(json).not.toContain('Look inward');
+    expect(json).not.toContain('"success"');
   });
 });
