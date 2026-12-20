@@ -47,6 +47,8 @@ You choose your vendors from a list of 45, and link their parts (such as Twilio'
 | **Partial** | A vendor you use has trouble, but not on a part linked to the affected service. |
 | **No vendor issue** | None of your linked vendors reported a problem. Look inward first. |
 
+If no vendor could be compared, because none are linked yet or a status page couldn't be read, it says **Not checked** instead.
+
 The answer is posted as an internal note, so customers don't see it. Vendors often post late, so the app checks again for an hour and comments if the answer changes.
 
 The same answer is available in other places:
@@ -92,7 +94,7 @@ I replayed 298 real outages from seven vendors' public histories, with simulated
 | Alerts where a vendor outage should match | 900 of 900 caught |
 | Alerts where none should match | 41 of 1,159 wrongly blamed on a vendor (3.5%) |
 
-The alert times are simulated, so this measures the rules, not a year of real use. On a live test with a real Twilio outage, the comment appeared about 7 seconds after the incident was created.
+The alert times are simulated, so this measures the rules, not a year of real use. The 900 is a check that the rules work as written, because those alerts fall inside the app's own time window. The 3.5% is the more telling number. On a live test with a real Twilio outage, the comment appeared about 7 seconds after the incident was created.
 
 ### What it can't do
 
@@ -123,7 +125,7 @@ npx forge install
 
 ## Privacy
 
-The app stores no names, email addresses or account IDs, and sends no Jira data to vendors. See the [privacy policy](https://gist.github.com/Abdul-Jimoh/991f65e13b85fc1a52840a93fa113c12).
+The app stores no names, email addresses or account IDs of people. It stores the service and team names you enter, and sends no Jira data to vendors. See the [privacy policy](https://gist.github.com/Abdul-Jimoh/991f65e13b85fc1a52840a93fa113c12).
 
 Built for Codegeist 2026.
 
