@@ -47,8 +47,8 @@ const para = (...content: AdfText[]): AdfNode => ({ type: 'paragraph', content }
 const hhmm = (iso: string) => `${new Date(iso).toISOString().slice(11, 16)} UTC`;
 
 const PANEL: Record<MatchResult['verdict'], string> = {
-  'likely-upstream': 'warning',
-  partial: 'note',
+  'likely-upstream': 'error',
+  partial: 'warning',
   'no-vendor-issue': 'success',
 };
 
