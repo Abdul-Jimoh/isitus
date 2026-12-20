@@ -5,12 +5,14 @@ modules:
       resolver:
         function: admin-resolver
       title: Is It Us?
+      icon: resource:app-ui;icon.svg
   jira:issueContext:
     - key: isitus-incident-panel
       resource: app-ui
       resolver:
         function: incident-panel-resolver
       title: Is It Us?
+      icon: resource:app-ui;icon.svg
       label: Is It Us?
   rovo:agent:
     - key: isitus-agent
