@@ -14,6 +14,8 @@ interface IssueFields {
   [field: string]: unknown;
 }
 
+const issueOpenedAt = (f: IssueFields) => (f.created ? new Date(f.created).toISOString() : new Date().toISOString());
+
 export type CheckOutcome =
   | { kind: 'not-found' }
   | { kind: 'not-incident'; issueKey: string; issueType: string | null }
@@ -45,9 +47,12 @@ export async function checkIssue(issueIdOrKey: string, comment: CommentMode): Pr
     return { kind: 'already-handled', issueKey: issue.key };
   }
 
+  // Watched before checking, so a check that fails here is retried by the rechecks for the next hour.
+  if (comment === 'first') await repo.watchIncident({ issueId: issue.id, openedAt: issueOpenedAt(issue.fields) });
+
   const previous = await repo.getVerdict(issue.id);
   const lastPosted = lastPostedVerdict(previous);
-  const openedAt = issue.fields.created ? new Date(issue.fields.created).toISOString() : new Date().toISOString();
+  const openedAt = issueOpenedAt(issue.fields);
   const affected = fieldId ? toServiceRefs(issue.fields[fieldId]) : [];
   const a = await assessIncident({ fetch: forgeFetch, store: repo }, { openedAt, affected });
   const changed = lastPosted !== a.result.verdict;
@@ -88,7 +93,6 @@ export async function checkIssue(issueIdOrKey: string, comment: CommentMode): Pr
     postedVerdict,
   };
   await repo.saveVerdict(verdict);
-  if (comment === 'first') await repo.watchIncident({ issueId: issue.id, openedAt });
   console.log(
     'incident verdict',
     JSON.stringify({ key: issue.key, verdict: verdict.verdict, findings: a.result.findings.length, affected: affected.length, stale: a.staleVendors, unread: a.unreadVendors, commented }),
