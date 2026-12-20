@@ -9,7 +9,7 @@ A map of this repository for coding agents and reviewers.
 | Command | What it does | Expected result |
 |---|---|---|
 | `npm ci` | Installs dependencies (Node 24, see `.nvmrc`) | |
-| `npm test` | Runs all tests. No network or account needed | 27 files, 139 tests pass |
+| `npm test` | Runs all tests. No network or account needed | 27 files, 148 tests pass |
 | `npm run typecheck` | Type check | No output |
 | `npm run build:ui` | Builds the Custom UI into `ui/dist` | Build succeeds |
 | `npm run check:vendors` | Compares all 45 vendor feeds with the vendors' public pages. Needs network | `45 vendors checked, 0 failed` (20 December 2026) |
@@ -43,7 +43,8 @@ A map of this repository for coding agents and reviewers.
 | Verdicts come from fixed rules, not a model | `src/domain/match.ts` | `test/domain/match.test.ts`: "is deterministic, cites a link for every finding…" |
 | Window: 15 minutes before to 45 minutes after | `WINDOW` in `src/domain/match.ts` | `test/domain/match.test.ts`: "keeps the window constants the summary promises" |
 | Unlinked vendors are never blamed | `src/domain/match.ts` | `test/domain/match.test.ts`: "ignores vendors with nothing mapped: watched is not depended on" |
-| 900 of 900 caught, 41 of 1,159 false alarms (3.5%) | `src/replay/replay.ts` | `test/replay/replay.test.ts` recomputes it from the fixtures and compares it with `replay/results.json` |
+| A minor incident open more than 3 hours before the alert (any incident more than 3 days) gives Partial, not Likely upstream | `LONG_RUNNING` and `isLongRunning` in `src/domain/match.ts` | `test/domain/match.test.ts`: "says partial, and why, when a minor incident on the service was open for hours before the alert" and "draws the long-running line at 3 hours…" |
+| Replay of 325 outages: 888 of 888 alerts during an outage caught, 9 of 1,193 far from any outage wrongly blamed, 39 misses inside older long-running outages (per-time table in the README) | `src/replay/replay.ts` | `test/replay/replay.test.ts` recomputes it from the fixtures and compares it with `replay/results.json` |
 | Rechecks for an hour after the alert | `src/incident/freshness.ts` | `test/incident/freshness.test.ts` |
 | Comments again only when the answer changes | `src/incident/posting.ts` | `test/incident/posting.test.ts` |
 | Comments are internal notes, hidden from customers | `src/jira/comment.ts` | `test/jira/comment.test.ts` |
@@ -56,7 +57,7 @@ A map of this repository for coding agents and reviewers.
 | The app may call only the vendors' status hosts | `manifest.yml` (`external.fetch`) | `test/manifest-egress.test.ts`, `test/domain/source.test.ts` |
 | "Try a past outage" uses the same rules as live incidents | `src/domain/replay.ts` calls `matchAlert` | `test/domain/replay.test.ts` |
 
-Not covered by automated tests: the React pages, the Rovo agent's wording, and the time from incident to comment (about 6 to 8 seconds in three live tests on 20 December 2026; the last one also confirmed that the comment is internal and absent from the customer portal).
+Not covered by automated tests: the React pages, the Rovo agent's wording, and the time from incident to comment (about 6 to 8 seconds in four live tests on 20 December 2026; the last two confirmed through the Jira API that the comment is internal, and one of them that it is absent from the customer portal).
 
 ## Known limits
 
@@ -67,6 +68,7 @@ Not covered by automated tests: the React pages, the Rovo agent's wording, and t
 - Teamwork Graph needs an organization admin to connect the app once. Everything else works without it.
 - `rovo.open` sometimes opens the agent without the prompt. The panel shows the text to paste when that happens.
 - `npm audit --omit=dev` reports 5 high advisories, all through `@forge/bridge`. Plain `npm audit` also lists development tools such as `@forge/cli`.
-- The 900 of 900 result checks the rules against their own time window, so it can't show outages the window would miss.
+- The 888 of 888 result checks the rules against their own time window, so it can't show outages the window would miss.
+- Alerts 20 to 40 minutes before a vendor's outage starts are blamed on the vendor most of the time (592 of 650 in the replay), because the window accepts outages that start up to 45 minutes after the alert.
 - The History page counts a "Not checked" incident as "No vendor issue".
 - A manual "Check again" at the same moment as the five-minute recheck could post the same change twice.
