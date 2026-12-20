@@ -11,6 +11,8 @@ const HOUR = 60 * MIN;
  * from the matcher's windows, so the windows' slack shows up as false alarms.
  */
 export const ALERT_OFFSETS: { label: string; from: 'start' | 'resolved'; ms: number }[] = [
+  { label: '40 min before start', from: 'start', ms: -40 * MIN },
+  { label: '20 min before start', from: 'start', ms: -20 * MIN },
   { label: '10 min before the vendor post', from: 'start', ms: -10 * MIN },
   { label: '5 min after start', from: 'start', ms: 5 * MIN },
   { label: '30 min after start', from: 'start', ms: 30 * MIN },

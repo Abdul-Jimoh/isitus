@@ -1,24 +1,36 @@
 {
   "generatedFrom": "test/fixtures (see SOURCES.txt)",
   "total": {
-    "truePositive": 966,
+    "truePositive": 1012,
     "falseNegative": 0,
-    "falseAlarm": 48,
-    "trueNegative": 1232
+    "falseAlarm": 640,
+    "trueNegative": 1244
   },
   "detectionRatePct": 100,
-  "falseAlarmRatePct": 3.8,
+  "falseAlarmRatePct": 34,
   "vendors": [
     {
       "vendor": "GitHub",
       "incidents": 50,
       "replayed": 50,
       "vendorLevelOnly": 14,
-      "truePositive": 148,
+      "truePositive": 151,
       "falseNegative": 0,
-      "falseAlarm": 9,
-      "trueNegative": 190,
+      "falseAlarm": 103,
+      "trueNegative": 193,
       "byOffset": {
+        "40 min before start": {
+          "truePositive": 2,
+          "falseNegative": 0,
+          "falseAlarm": 47,
+          "trueNegative": 1
+        },
+        "20 min before start": {
+          "truePositive": 1,
+          "falseNegative": 0,
+          "falseAlarm": 47,
+          "trueNegative": 2
+        },
         "10 min before the vendor post": {
           "truePositive": 48,
           "falseNegative": 0,
@@ -68,11 +80,23 @@
       "incidents": 25,
       "replayed": 25,
       "vendorLevelOnly": 25,
-      "truePositive": 95,
+      "truePositive": 113,
       "falseNegative": 0,
-      "falseAlarm": 1,
-      "trueNegative": 77,
+      "falseAlarm": 32,
+      "trueNegative": 78,
       "byOffset": {
+        "40 min before start": {
+          "truePositive": 9,
+          "falseNegative": 0,
+          "falseAlarm": 16,
+          "trueNegative": 0
+        },
+        "20 min before start": {
+          "truePositive": 9,
+          "falseNegative": 0,
+          "falseAlarm": 15,
+          "trueNegative": 1
+        },
         "10 min before the vendor post": {
           "truePositive": 24,
           "falseNegative": 0,
@@ -122,11 +146,23 @@
       "incidents": 50,
       "replayed": 50,
       "vendorLevelOnly": 0,
-      "truePositive": 168,
+      "truePositive": 173,
       "falseNegative": 0,
-      "falseAlarm": 5,
+      "falseAlarm": 100,
       "trueNegative": 155,
       "byOffset": {
+        "40 min before start": {
+          "truePositive": 2,
+          "falseNegative": 0,
+          "falseAlarm": 48,
+          "trueNegative": 0
+        },
+        "20 min before start": {
+          "truePositive": 3,
+          "falseNegative": 0,
+          "falseAlarm": 47,
+          "trueNegative": 0
+        },
         "10 min before the vendor post": {
           "truePositive": 50,
           "falseNegative": 0,
@@ -176,11 +212,23 @@
       "incidents": 50,
       "replayed": 50,
       "vendorLevelOnly": 2,
-      "truePositive": 135,
+      "truePositive": 139,
       "falseNegative": 0,
-      "falseAlarm": 11,
+      "falseAlarm": 107,
       "trueNegative": 202,
       "byOffset": {
+        "40 min before start": {
+          "truePositive": 2,
+          "falseNegative": 0,
+          "falseAlarm": 48,
+          "trueNegative": 0
+        },
+        "20 min before start": {
+          "truePositive": 2,
+          "falseNegative": 0,
+          "falseAlarm": 48,
+          "trueNegative": 0
+        },
         "10 min before the vendor post": {
           "truePositive": 50,
           "falseNegative": 0,
@@ -230,11 +278,23 @@
       "incidents": 50,
       "replayed": 50,
       "vendorLevelOnly": 10,
-      "truePositive": 114,
+      "truePositive": 118,
       "falseNegative": 0,
-      "falseAlarm": 13,
-      "trueNegative": 223,
+      "falseAlarm": 101,
+      "trueNegative": 231,
       "byOffset": {
+        "40 min before start": {
+          "truePositive": 2,
+          "falseNegative": 0,
+          "falseAlarm": 44,
+          "trueNegative": 4
+        },
+        "20 min before start": {
+          "truePositive": 2,
+          "falseNegative": 0,
+          "falseAlarm": 44,
+          "trueNegative": 4
+        },
         "10 min before the vendor post": {
           "truePositive": 46,
           "falseNegative": 0,
@@ -284,11 +344,23 @@
       "incidents": 50,
       "replayed": 50,
       "vendorLevelOnly": 3,
-      "truePositive": 148,
+      "truePositive": 158,
       "falseNegative": 0,
-      "falseAlarm": 5,
+      "falseAlarm": 95,
       "trueNegative": 197,
       "byOffset": {
+        "40 min before start": {
+          "truePositive": 5,
+          "falseNegative": 0,
+          "falseAlarm": 45,
+          "trueNegative": 0
+        },
+        "20 min before start": {
+          "truePositive": 5,
+          "falseNegative": 0,
+          "falseAlarm": 45,
+          "trueNegative": 0
+        },
         "10 min before the vendor post": {
           "truePositive": 50,
           "falseNegative": 0,
@@ -338,11 +410,23 @@
       "incidents": 50,
       "replayed": 50,
       "vendorLevelOnly": 0,
-      "truePositive": 158,
+      "truePositive": 160,
       "falseNegative": 0,
-      "falseAlarm": 4,
+      "falseAlarm": 102,
       "trueNegative": 188,
       "byOffset": {
+        "40 min before start": {
+          "truePositive": 1,
+          "falseNegative": 0,
+          "falseAlarm": 49,
+          "trueNegative": 0
+        },
+        "20 min before start": {
+          "truePositive": 1,
+          "falseNegative": 0,
+          "falseAlarm": 49,
+          "trueNegative": 0
+        },
         "10 min before the vendor post": {
           "truePositive": 50,
           "falseNegative": 0,
