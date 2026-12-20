@@ -108,7 +108,7 @@ export default function PanelApp() {
       <span className="small faint">
         {[
           ...(v.vendorsChecked.length ? [`Checked ${v.vendorsChecked.join(', ')}.`] : []),
-          ...coverageNotes({ stale: v.staleVendors, unread: v.unreadVendors, unlinked: v.unlinkedVendors }),
+          ...coverageNotes({ stale: v.staleVendors, unread: v.unreadVendors, unlinked: v.unlinkedVendors, unknownServices: v.unknownServices }),
         ].join(' ')}
       </span>
       {data.note ? <span className="small">{data.note}</span> : null}

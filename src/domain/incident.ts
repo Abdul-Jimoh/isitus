@@ -17,14 +17,21 @@ export const isIncidentType = (issueTypeName: string | null | undefined): boolea
  * recorded at import, then by name (case and surrounding spaces ignored).
  */
 export function resolveServiceIds(refs: readonly AffectedServiceRef[], services: readonly Service[]): string[] {
+  return resolveServices(refs, services).ids;
+}
+
+/** The team's services the refs name, and the names of refs that match none of them. */
+export function resolveServices(refs: readonly AffectedServiceRef[], services: readonly Service[]): { ids: string[]; unknown: string[] } {
   const byJsmId = new Map(services.filter((s) => s.jsmServiceId).map((s) => [s.jsmServiceId!, s.id]));
   const byName = new Map(services.map((s) => [s.name.trim().toLowerCase(), s.id]));
   const ids = new Set<string>();
+  const unknown: string[] = [];
   for (const r of refs) {
     const id = byJsmId.get(r.id) ?? byName.get(r.name.trim().toLowerCase());
     if (id) ids.add(id);
+    else unknown.push(r.name.trim());
   }
-  return [...ids];
+  return { ids: [...ids], unknown };
 }
 
 type AdfText = { type: 'text'; text: string; marks?: { type: string; attrs?: Record<string, string> }[] };

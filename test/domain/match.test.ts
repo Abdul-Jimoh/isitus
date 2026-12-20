@@ -109,6 +109,11 @@ describe('matchAlert', () => {
     expect(matchAlert(alert('2026-12-14T08:58:00Z'), [twilio([moved])], services).verdict).toBe('no-vendor-issue');
   });
 
+  it('says partial at most when the incident names only services that are not set up', () => {
+    const r = matchAlert({ at: '2026-12-14T08:58:00Z', serviceIds: [], namesServices: true }, [twilio([inc({})])], services);
+    expect(r.verdict).toBe('partial');
+  });
+
   it('uses any mapped service when the alert names none', () => {
     const r = matchAlert(alert('2026-12-14T08:58:00Z', []), [twilio([inc({})])], services);
     expect(r.verdict).toBe('likely-upstream');

@@ -26,6 +26,8 @@ export interface Alert {
   at: string;
   /** The team's services the incident names as affected. Empty when it names none. */
   serviceIds: string[];
+  /** True when the incident names affected services, even if none of them are set up in the app. */
+  namesServices?: boolean;
 }
 
 export type MatchKind =
@@ -83,7 +85,8 @@ export const isLinked = (mapping: ComponentMapping, services: readonly Service[]
  * Decides whether a vendor incident explains the team's incident. Deterministic: the same inputs
  * always give the same verdict, and every finding carries the vendor's own record link.
  *
- * With no affected services on the alert, any mapped component counts as the team's. Vendors with
+ * With no affected services on the alert, any mapped component counts as the team's. When the alert names
+ * services that are not set up, nothing counts as the team's, so the verdict is Partial at most. Vendors with
  * no component mapped to any service are skipped: the team has not said it depends on them.
  */
 export function matchAlert(alert: Alert, vendors: readonly VendorEvidence[], services: readonly Service[]): MatchResult {
@@ -91,7 +94,9 @@ export function matchAlert(alert: Alert, vendors: readonly VendorEvidence[], ser
   if (Number.isNaN(alertMs)) throw new Error(`alert time is not a date: ${alert.at}`);
   const serviceById = new Map(services.map((s) => [s.id, s]));
   const wanted = new Set(alert.serviceIds);
-  const relevant = (sid: string) => serviceById.has(sid) && (wanted.size === 0 || wanted.has(sid));
+  // An incident that names only services the app does not know is about none of the team's mapped services.
+  const anyService = wanted.size === 0 && !alert.namesServices;
+  const relevant = (sid: string) => serviceById.has(sid) && (anyService || wanted.has(sid));
 
   const findings: Finding[] = [];
   let vendorsChecked = 0;

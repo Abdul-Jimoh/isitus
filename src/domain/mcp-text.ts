@@ -58,6 +58,7 @@ export interface ToolVerdict {
   /** Missing on records saved before these were kept. */
   unreadVendors?: string[];
   unlinkedVendors?: string[];
+  unknownServices?: string[];
 }
 
 /** The is_it_us answer for an MCP client. Every vendor claim carries the vendor's own link. */
@@ -70,7 +71,7 @@ export function verdictForTool(v: ToolVerdict): string {
     `Vendors checked: ${v.vendorsChecked.join(', ') || 'none'}.`,
   ];
   if (v.findings.length > 8) lines.push(`${v.findings.length - 8} more vendor incidents overlap this time.`);
-  lines.push(...coverageNotes({ stale: v.staleVendors, unread: v.unreadVendors, unlinked: v.unlinkedVendors }));
+  lines.push(...coverageNotes({ stale: v.staleVendors, unread: v.unreadVendors, unlinked: v.unlinkedVendors, unknownServices: v.unknownServices }));
   lines.push(
     'Rule: a vendor incident counts if it was open at that time, ended no more than 15 minutes before, or started up to 45 minutes after. Only vendors with components mapped to the team\'s services count.',
   );

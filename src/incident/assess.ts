@@ -1,4 +1,4 @@
-import { verdictComment, resolveServiceIds, type AdfDoc, type AffectedServiceRef } from '../domain/incident';
+import { verdictComment, resolveServices, type AdfDoc, type AffectedServiceRef } from '../domain/incident';
 import { isLinked, matchAlert, type MatchResult, type VendorEvidence } from '../domain/match';
 import { isRetiredPage } from '../domain/statuspage';
 import { mergeIncidents } from '../domain/snapshot';
@@ -26,6 +26,8 @@ export interface Assessment {
   unreadVendors: string[];
   /** Watched vendors with no component linked to a service. */
   unlinkedVendors: string[];
+  /** Affected services the incident names that are not set up in the app. */
+  unknownServices: string[];
 }
 
 /**
@@ -66,9 +68,11 @@ export async function assessIncident(
   const staleVendors = namesWhere((r, linked) => linked && r.stale && r.e !== null);
   const unreadVendors = namesWhere((r, linked) => linked && r.e === null);
   const unlinkedVendors = namesWhere((_, linked) => !linked);
-  const result = matchAlert({ at: incident.openedAt, serviceIds: resolveServiceIds(incident.affected, services) }, evidence, services);
+  const named = resolveServices(incident.affected, services);
+  const result = matchAlert({ at: incident.openedAt, serviceIds: named.ids, namesServices: incident.affected.length > 0 }, evidence, services);
   const vendorNames = namesWhere((r, linked) => linked && r.e !== null);
-  const coverage = { stale: staleVendors, unread: unreadVendors, unlinked: unlinkedVendors };
+  const unknownServices = named.unknown;
+  const coverage = { stale: staleVendors, unread: unreadVendors, unlinked: unlinkedVendors, unknownServices };
   return {
     result,
     text: summarize(result, coverage),
@@ -77,5 +81,6 @@ export async function assessIncident(
     staleVendors,
     unreadVendors,
     unlinkedVendors,
+    unknownServices,
   };
 }

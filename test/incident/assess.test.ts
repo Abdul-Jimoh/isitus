@@ -75,6 +75,16 @@ describe('assessIncident on real Twilio history', () => {
     expect(a.staleVendors).toEqual([]);
   });
 
+  it('says partial, and says why, when the incident names a service that is not set up', async () => {
+    const a = await assessIncident(
+      { fetch: live, store: store({ [WEBHOOKS]: ['s1'] }) },
+      { openedAt: minutesAfter(10), affected: [{ id: 'x', name: 'Payments' }] },
+    );
+    expect(a.result.verdict).toBe('partial');
+    expect(a.unknownServices).toEqual(['Payments']);
+    expect(JSON.stringify(a.comment)).toContain('The incident names Payments, which is not set up in Is It Us?');
+  });
+
   it('says partial when Twilio is in trouble but the affected service does not depend on the hit component', async () => {
     const a = await assessIncident(
       { fetch: live, store: store({ [WEBHOOKS]: ['s1'] }) },

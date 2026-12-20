@@ -28,6 +28,7 @@ vi.mock('../../src/incident/assess', () => ({
       staleVendors: [],
       unreadVendors: [],
       unlinkedVendors: [],
+      unknownServices: [],
     };
   },
 }));

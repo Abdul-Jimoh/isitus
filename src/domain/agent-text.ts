@@ -16,6 +16,7 @@ export interface VerdictRecord {
   /** Missing on records saved before these were kept. */
   unreadVendors?: string[];
   unlinkedVendors?: string[];
+  unknownServices?: string[];
 }
 
 /** The verdict as plain text for the Rovo agent. Every vendor claim carries the vendor's own link. */
@@ -26,7 +27,7 @@ export function verdictForAgent(v: VerdictRecord): string {
     ...v.findings.slice(0, 8).map((f) => `- ${findingLine(f, v.openedAt)}`),
     `Vendors checked: ${v.vendorsChecked.join(', ') || 'none'}. Checked at ${v.checkedAt}.`,
   ];
-  lines.push(...coverageNotes({ stale: v.staleVendors, unread: v.unreadVendors, unlinked: v.unlinkedVendors }));
+  lines.push(...coverageNotes({ stale: v.staleVendors, unread: v.unreadVendors, unlinked: v.unlinkedVendors, unknownServices: v.unknownServices }));
   lines.push('Rule: a vendor incident counts if it was open when the incident opened, ended no more than 15 minutes before, or started up to 45 minutes after. Only vendors with components mapped to the team\'s services count.');
   return lines.join('\n');
 }

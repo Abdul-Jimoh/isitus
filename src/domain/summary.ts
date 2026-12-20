@@ -18,6 +18,8 @@ export interface Coverage {
   unread?: readonly string[];
   /** Watched vendors with no component linked to a service. */
   unlinked?: readonly string[];
+  /** Affected services the incident names that are not set up in the app. */
+  unknownServices?: readonly string[];
 }
 
 /** True when the verdict rests on no vendor at all. */
@@ -27,6 +29,10 @@ export const nothingChecked = (r: { verdict: MatchResult['verdict']; vendorsChec
 /** What the reader must know about vendors that were not fully checked. Empty when there is nothing to say. */
 export function coverageNotes(c: Coverage): string[] {
   const notes: string[] = [];
+  if (c.unknownServices?.length) {
+    const one = c.unknownServices.length === 1;
+    notes.push(`The incident names ${c.unknownServices.join(', ')}, which ${one ? 'is' : 'are'} not set up in Is It Us?, so no vendor part is linked to ${one ? 'it' : 'them'}.`);
+  }
   if (c.unread?.length) notes.push(`Could not read ${c.unread.join(', ')}, so ${c.unread.length === 1 ? 'it was' : 'they were'} not checked.`);
   if (c.stale?.length) notes.push(`Live status was unavailable for ${c.stale.join(', ')}; the last stored status was used.`);
   if (c.unlinked?.length) notes.push(`Not compared, because none of their components are linked to your services: ${c.unlinked.join(', ')}.`);

@@ -83,6 +83,7 @@ export async function checkIssue(issueIdOrKey: string, comment: CommentMode): Pr
     staleVendors: a.staleVendors,
     unreadVendors: a.unreadVendors,
     unlinkedVendors: a.unlinkedVendors,
+    unknownServices: a.unknownServices,
     commentId,
     postedVerdict,
   };

@@ -49,6 +49,7 @@ export async function isItUsTool(payload: ToolPayload): Promise<string> {
     staleVendors: a.staleVendors,
     unreadVendors: a.unreadVendors,
     unlinkedVendors: a.unlinkedVendors,
+    unknownServices: a.unknownServices,
   });
   // Component status only describes the present, so it is mentioned only for recent times.
   if (now.getTime() - since.value.getTime() > 60 * 60_000) return answer;
