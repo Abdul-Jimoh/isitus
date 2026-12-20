@@ -2,7 +2,7 @@
 
 **When an incident opens in Jira, this app checks whether a vendor you depend on is the likely cause, and shows the proof.**
 
-![A Jira incident with the app's answer, Likely upstream, in a comment and in a side panel with a timeline and a link to the vendor's record](docs/images/incident.png)
+![A Jira incident with the app's answer, Likely upstream, in an internal note and in a side panel with a timeline and a link to the vendor's record](docs/images/incident.png)
 
 ## Try it
 

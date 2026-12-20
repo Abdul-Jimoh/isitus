@@ -56,7 +56,7 @@ A map of this repository for coding agents and reviewers.
 | The app may call only the vendors' status hosts | `manifest.yml` (`external.fetch`) | `test/manifest-egress.test.ts`, `test/domain/source.test.ts` |
 | "Try a past outage" uses the same rules as live incidents | `src/domain/replay.ts` calls `matchAlert` | `test/domain/replay.test.ts` |
 
-Not covered by automated tests: the React pages, the Rovo agent's wording, and the time from incident to comment (about 7 to 8 seconds in two live tests on 20 December 2026).
+Not covered by automated tests: the React pages, the Rovo agent's wording, and the time from incident to comment (about 6 to 8 seconds in three live tests on 20 December 2026; the last one also confirmed that the comment is internal and absent from the customer portal).
 
 ## Known limits
 
