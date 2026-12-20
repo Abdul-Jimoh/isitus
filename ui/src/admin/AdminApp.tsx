@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { api, type OverviewRow, type SyncStatus } from '../../../src/frontend/api';
 import { ErrorNote, Tabs } from '../kit';
 import { HistoryPage } from './History';
+import { ReplayPage } from './Replay';
 import { ServicesPage } from './Services';
 import { AddVendorModal, VendorsBoard } from './Vendors';
 import { VendorDetailPage } from './VendorDetail';
@@ -14,6 +15,7 @@ export default function AdminApp() {
   const [sync, setSync] = useState<SyncStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [replaying, setReplaying] = useState(false);
   const [openVendor, setOpenVendor] = useState<string | null>(null);
 
   const load = async () => {
@@ -27,6 +29,8 @@ export default function AdminApp() {
   useEffect(() => {
     load();
   }, []);
+
+  if (replaying) return <ReplayPage onBack={() => setReplaying(false)} />;
 
   if (openVendor) {
     return (
@@ -56,10 +60,15 @@ export default function AdminApp() {
           value={tab}
           onChange={setTab}
         />
-        {tab === 'vendors' ? (
-          <button className="btn primary" onClick={() => setAdding(true)}>
-            Add vendor
-          </button>
+        {tab === 'vendors' && rows?.length ? (
+          <div className="row">
+            <button className="btn" onClick={() => setReplaying(true)}>
+              Try a past outage
+            </button>
+            <button className="btn primary" onClick={() => setAdding(true)}>
+              Add vendor
+            </button>
+          </div>
         ) : null}
       </div>
       <ErrorNote message={error} />
@@ -69,6 +78,7 @@ export default function AdminApp() {
           sync={sync}
           onOpen={setOpenVendor}
           onAdd={() => setAdding(true)}
+          onReplay={() => setReplaying(true)}
           onRemove={async (id) => {
             const r = await api.removeVendor(id);
             if (!r.ok) setError(r.error);

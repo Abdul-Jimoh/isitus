@@ -11,7 +11,7 @@ import { dailyStrip, recordStart } from '../domain/strip';
 import { coverageGrid } from '../domain/coverage';
 import { snapshotFull } from '../domain/snapshot';
 import { buildHistory, historyCsv, periodFor, type IssueInfo, type PeriodKey } from '../domain/history';
-import { fetchSummary, StatusPageFetchError, type FetchLike } from '../statuspage/client';
+import { fetchIncidents, fetchSummary, StatusPageFetchError, type FetchLike } from '../statuspage/client';
 import { repo } from '../storage/repo';
 import { forgeGraph, requestSync } from '../sync/forge';
 import { adminOnly, hasAdminister } from './guard';
@@ -282,6 +282,34 @@ define('setMapping', async ({ payload }) => {
     );
     await repo.saveMapping(vendorId, next);
     return { ok: true, mapping: next };
+  } catch (e) {
+    return fail(e);
+  }
+});
+
+/** A vendor's public history for the replay page, for any catalogue or watched vendor. Nothing is stored. */
+define('getReplay', async ({ payload }) => {
+  try {
+    const id = reqString(payload, 'vendor');
+    const known = CATALOGUE.find((v) => v.id === id || sourceKey(v.source) === id);
+    const watched = await repo.getVendor(known ? sourceKey(known.source) : id);
+    if (!watched && !known) throw new BadRequest('This vendor is not in the catalogue.');
+    const vendor: Vendor = watched ?? {
+      id: sourceKey(known!.source),
+      name: known!.name,
+      statusPageUrl: known!.statusPageUrl,
+      source: known!.source,
+      catalogueId: known!.id,
+      addedAt: new Date().toISOString(),
+    };
+    const [summary, incidents, mapping, services] = await Promise.all([
+      fetchSummary(forgeFetch, vendor.source),
+      fetchIncidents(forgeFetch, vendor.source, vendor.statusPageUrl),
+      watched ? repo.getMapping(vendor.id) : {},
+      repo.listServices(),
+    ]);
+    // The update texts are long and the replay does not show them.
+    return { ok: true, data: { vendor, components: leafComponents(summary.components), incidents: incidents.map((i) => ({ ...i, updates: [] })), mapping, services } };
   } catch (e) {
     return fail(e);
   }

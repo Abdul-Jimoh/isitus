@@ -2,6 +2,7 @@ import { invoke as bridgeInvoke } from '@forge/bridge';
 import type { HistoryReport, PeriodKey } from '../domain/history';
 import type { StripDay } from '../domain/strip';
 import type { Coverage } from '../domain/coverage';
+import type { ReplayData } from '../domain/replay';
 import type { CatalogueVendor, ComponentMapping, Indicator, Service, Vendor, VendorSummary } from '../domain/types';
 
 export type Result<T> = ({ ok: true } & T) | { ok: false; error: string };
@@ -62,6 +63,7 @@ export const api = {
   setMapping: (vendorId: string, componentIds: string[], serviceIds: string[], mode: 'replace' | 'add' | 'clear') =>
     invoke<Result<{ mapping: ComponentMapping }>>('setMapping', { vendorId, componentIds, serviceIds, mode }),
   coverage: () => invoke<Result<{ coverage: Coverage }>>('getCoverage'),
+  replay: (vendor: string) => invoke<Result<{ data: ReplayData }>>('getReplay', { vendor }),
   services: () => invoke<Result<{ services: Service[] }>>('listServices'),
   addService: (name: string, ownerTeam: string) => invoke<Result<{ service: Service }>>('addService', { name, ownerTeam }),
   updateService: (id: string, ownerTeam: string) => invoke<Result<{ service: Service }>>('updateService', { id, ownerTeam }),

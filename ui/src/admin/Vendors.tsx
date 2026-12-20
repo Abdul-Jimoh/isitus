@@ -147,12 +147,14 @@ export function VendorsBoard({
   sync,
   onOpen,
   onAdd,
+  onReplay,
   onRemove,
 }: {
   rows: OverviewRow[] | null;
   sync: SyncStatus | null;
   onOpen: (id: string) => void;
   onAdd: () => void;
+  onReplay: () => void;
   onRemove: (id: string) => void;
 }) {
   const [confirm, setConfirm] = useState<OverviewRow | null>(null);
@@ -161,10 +163,18 @@ export function VendorsBoard({
     return (
       <div className="card pad stack" style={{ alignItems: 'flex-start', gap: 12 }}>
         <div className="h-section">No vendors watched yet</div>
-        <p className="muted">Pick the vendors your services depend on. Their status pages are checked every five minutes.</p>
-        <button className="btn primary" onClick={onAdd}>
-          Add vendor
-        </button>
+        <p className="muted">
+          Pick the vendors your services depend on. Their status pages are checked every five minutes. To see how it works first, try it on a real
+          past outage; that needs no setup.
+        </p>
+        <div className="row">
+          <button className="btn primary" onClick={onReplay}>
+            Try a past outage
+          </button>
+          <button className="btn" onClick={onAdd}>
+            Add vendor
+          </button>
+        </div>
       </div>
     );
   }

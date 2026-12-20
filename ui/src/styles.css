@@ -80,7 +80,7 @@ a:hover { text-decoration: underline; }
 }
 
 /* Segmented control */
-.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+.seg { display: inline-flex; align-self: flex-start; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
 .seg button { border: 0; background: var(--surface); padding: 6px 12px; cursor: pointer; color: var(--subtle); }
 .seg button + button { border-left: 1px solid var(--border); }
 .seg button[aria-pressed='true'] { background: var(--selected-bg); color: var(--selected-text); font-weight: 600; }
@@ -167,3 +167,7 @@ label.check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 /* The gap between days belongs to the day, so moving along the strip never loses the tooltip. */
 .day { flex: 1; min-width: 2px; padding-right: 2px; background-clip: content-box; }
 .day:hover { opacity: 0.7; }
+
+/* Replay page: choices on the left, the verdict they give on the right */
+.replay { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 32px; align-items: start; }
+@media (max-width: 860px) { .replay { grid-template-columns: minmax(0, 1fr); } }
