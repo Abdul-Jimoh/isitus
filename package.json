@@ -13,7 +13,7 @@
     "type": "git",
     "url": "git+https://github.com/Abdul-Jimoh/isitus.git"
   },
-  "license": "ISC",
+  "license": "MIT",
   "type": "module",
   "bugs": {
     "url": "https://github.com/Abdul-Jimoh/isitus/issues"

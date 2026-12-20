@@ -126,3 +126,7 @@ npx forge install
 The app stores no names, email addresses or account IDs, and sends no Jira data to vendors. See the [privacy policy](https://gist.github.com/Abdul-Jimoh/991f65e13b85fc1a52840a93fa113c12).
 
 Built for Codegeist 2026.
+
+## Licence
+
+[MIT](LICENSE)
