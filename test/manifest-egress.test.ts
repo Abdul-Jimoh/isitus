@@ -15,6 +15,11 @@ describe('manifest egress', () => {
       if (v.source.kind === 'domain') expect(manifest).toContain(`address: ${v.source.domain}`);
     }
   });
+  it('declares nothing beyond the vendors\' status hosts', () => {
+    const declared = [...manifest.matchAll(/- address: "?([^"\s]+)"?/g)].map((m) => m[1]!).sort();
+    const own = CATALOGUE.flatMap((v) => (v.source.kind === 'domain' ? [v.source.domain] : []));
+    expect(declared).toEqual([...new Set(['*.statuspage.io', ...own, ...Object.values(MOVED_PAGES)])].sort());
+  });
   it('declares the new domain of every page that left Statuspage', () => {
     for (const domain of Object.values(MOVED_PAGES)) expect(manifest).toContain(`address: ${domain}`);
   });
